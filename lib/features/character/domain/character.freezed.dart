@@ -33,6 +33,8 @@ mixin _$Character {
       throw _privateConstructorUsedError; // sister, friend, logical, custom
   @HiveField(5)
   String? get imageAssetPath => throw _privateConstructorUsedError;
+  @HiveField(6)
+  String? get iconPath => throw _privateConstructorUsedError;
 
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
   @JsonKey(ignore: true)
@@ -51,7 +53,8 @@ abstract class $CharacterCopyWith<$Res> {
       @HiveField(2) String tone,
       @HiveField(3) String personality,
       @HiveField(4) String type,
-      @HiveField(5) String? imageAssetPath});
+      @HiveField(5) String? imageAssetPath,
+      @HiveField(6) String? iconPath});
 }
 
 /// @nodoc
@@ -73,6 +76,7 @@ class _$CharacterCopyWithImpl<$Res, $Val extends Character>
     Object? personality = null,
     Object? type = null,
     Object? imageAssetPath = freezed,
+    Object? iconPath = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -99,6 +103,10 @@ class _$CharacterCopyWithImpl<$Res, $Val extends Character>
           ? _value.imageAssetPath
           : imageAssetPath // ignore: cast_nullable_to_non_nullable
               as String?,
+      iconPath: freezed == iconPath
+          ? _value.iconPath
+          : iconPath // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -117,7 +125,8 @@ abstract class _$$CharacterImplCopyWith<$Res>
       @HiveField(2) String tone,
       @HiveField(3) String personality,
       @HiveField(4) String type,
-      @HiveField(5) String? imageAssetPath});
+      @HiveField(5) String? imageAssetPath,
+      @HiveField(6) String? iconPath});
 }
 
 /// @nodoc
@@ -137,6 +146,7 @@ class __$$CharacterImplCopyWithImpl<$Res>
     Object? personality = null,
     Object? type = null,
     Object? imageAssetPath = freezed,
+    Object? iconPath = freezed,
   }) {
     return _then(_$CharacterImpl(
       id: null == id
@@ -163,6 +173,10 @@ class __$$CharacterImplCopyWithImpl<$Res>
           ? _value.imageAssetPath
           : imageAssetPath // ignore: cast_nullable_to_non_nullable
               as String?,
+      iconPath: freezed == iconPath
+          ? _value.iconPath
+          : iconPath // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -177,7 +191,8 @@ class _$CharacterImpl implements _Character {
       @HiveField(2) required this.tone,
       @HiveField(3) required this.personality,
       @HiveField(4) required this.type,
-      @HiveField(5) this.imageAssetPath});
+      @HiveField(5) this.imageAssetPath,
+      @HiveField(6) this.iconPath});
 
   factory _$CharacterImpl.fromJson(Map<String, dynamic> json) =>
       _$$CharacterImplFromJson(json);
@@ -201,10 +216,13 @@ class _$CharacterImpl implements _Character {
   @override
   @HiveField(5)
   final String? imageAssetPath;
+  @override
+  @HiveField(6)
+  final String? iconPath;
 
   @override
   String toString() {
-    return 'Character(id: $id, name: $name, tone: $tone, personality: $personality, type: $type, imageAssetPath: $imageAssetPath)';
+    return 'Character(id: $id, name: $name, tone: $tone, personality: $personality, type: $type, imageAssetPath: $imageAssetPath, iconPath: $iconPath)';
   }
 
   @override
@@ -219,13 +237,15 @@ class _$CharacterImpl implements _Character {
                 other.personality == personality) &&
             (identical(other.type, type) || other.type == type) &&
             (identical(other.imageAssetPath, imageAssetPath) ||
-                other.imageAssetPath == imageAssetPath));
+                other.imageAssetPath == imageAssetPath) &&
+            (identical(other.iconPath, iconPath) ||
+                other.iconPath == iconPath));
   }
 
   @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(
-      runtimeType, id, name, tone, personality, type, imageAssetPath);
+      runtimeType, id, name, tone, personality, type, imageAssetPath, iconPath);
 
   @JsonKey(ignore: true)
   @override
@@ -248,7 +268,8 @@ abstract class _Character implements Character {
       @HiveField(2) required final String tone,
       @HiveField(3) required final String personality,
       @HiveField(4) required final String type,
-      @HiveField(5) final String? imageAssetPath}) = _$CharacterImpl;
+      @HiveField(5) final String? imageAssetPath,
+      @HiveField(6) final String? iconPath}) = _$CharacterImpl;
 
   factory _Character.fromJson(Map<String, dynamic> json) =
       _$CharacterImpl.fromJson;
@@ -271,6 +292,9 @@ abstract class _Character implements Character {
   @override // sister, friend, logical, custom
   @HiveField(5)
   String? get imageAssetPath;
+  @override
+  @HiveField(6)
+  String? get iconPath;
   @override
   @JsonKey(ignore: true)
   _$$CharacterImplCopyWith<_$CharacterImpl> get copyWith =>

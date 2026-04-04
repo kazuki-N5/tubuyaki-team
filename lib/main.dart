@@ -2,6 +2,155 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import 'package:flutter_localizations/flutter_localizations.delegate.dart'; // Note: corrected from original view which had GlobalMaterialLocalizations
-// Wait, I should use the exact content from the view_file.
-// Re-reading the view_file results...
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'package:tubuyaki/features/mutter/domain/mutter.dart';
+import 'package:tubuyaki/features/chat/domain/chat_message.dart';
+import 'package:tubuyaki/features/character/domain/character.dart';
+import 'package:tubuyaki/features/summary/domain/daily_summary.dart';
+
+import 'features/mutter/presentation/recording_page.dart';
+import 'features/chat/presentation/chat_page.dart';
+import 'features/summary/presentation/summary_page.dart';
+import 'features/character/presentation/settings_page.dart';
+import 'features/history/presentation/history_page.dart';
+import 'package:tubuyaki/core/providers/settings_provider.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Hive.initFlutter();
+
+  // アダプターの登録
+  Hive.registerAdapter(MutterAdapter());
+  Hive.registerAdapter(ChatMessageAdapter());
+  Hive.registerAdapter(CharacterAdapter());
+  Hive.registerAdapter(DailySummaryAdapter());
+
+  // Boxを開く
+  await Hive.openBox<Mutter>('mutterBox');
+  await Hive.openBox<ChatMessage>('chatBox');
+  await Hive.openBox<Character>('settingsBox');
+  await Hive.openBox('appSettingsBox'); // 追加: テーマや通知設定用
+  await Hive.openBox<DailySummary>('summaryBox');
+
+  runApp(const ProviderScope(child: TubuyakiApp()));
+}
+
+class TubuyakiApp extends ConsumerWidget {
+  const TubuyakiApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
+    return MaterialApp(
+      title: 'tubuyaki',
+      debugShowCheckedModeBanner: false,
+      themeMode: themeMode,
+      // 日本語対応の設定
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('ja', 'JP'),
+      ],
+      locale: const Locale('ja', 'JP'),
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.grey,
+          primary: Colors.black, // ライトモードのメインは黒
+          surface: Colors.white,
+        ),
+        fontFamily: 'NotoSansJP',
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.grey,
+          brightness: Brightness.dark,
+          primary: Colors.white, // ダークモードのメインは白
+          surface: const Color(0xFF121212),
+          surfaceContainer: const Color(0xFF1E1E1E),
+          onSurface: Colors.white,
+        ),
+        fontFamily: 'NotoSansJP',
+      ),
+      home: const MainLayoutScreen(),
+    );
+  }
+}
+
+class MainLayoutScreen extends ConsumerStatefulWidget {
+  const MainLayoutScreen({super.key});
+
+  @override
+  ConsumerState<MainLayoutScreen> createState() => _MainLayoutScreenState();
+}
+
+class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
+  final PageController _pageController = PageController();
+  int _currentIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを固定（背景の伸縮を防止）
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? [
+                    const Color(0xFF121212),
+                    const Color(0xFF1E1E1E),
+                  ]
+                : [
+                    Colors.white,
+                    const Color(0xFFF5F5F5),
+                  ],
+          ),
+        ),
+        child: PageView(
+          controller: _pageController,
+          onPageChanged: (index) {
+            setState(() => _currentIndex = index);
+          },
+          children: const [
+            HistoryPage(),
+            RecordingPage(),
+            ChatPage(),
+            SummaryPage(),
+            SettingsPage(),
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (index) {
+          _pageController.jumpToPage(index);
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: '履歴'),
+          BottomNavigationBarItem(icon: Icon(Icons.edit_note), label: '記録'),
+          BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: '対話'),
+          BottomNavigationBarItem(icon: Icon(Icons.nightlight_round), label: 'まとめ'),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: '設定'),
+        ],
+        selectedItemColor: isDark ? Colors.white : Colors.black,
+        unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
+        backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+        elevation: 0,
+        type: BottomNavigationBarType.fixed,
+      ),
+    );
+  }
+}
+

@@ -151,9 +151,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                           ),
                           decoration: BoxDecoration(
                             color: isUser
-                                ? Colors.orangeAccent.withOpacity(0.9)
+                                ? (isDark ? Colors.white : Colors.black)
                                 : (isDark
-                                      ? const Color(0xFF2D2622).withOpacity(0.8)
+                                      ? const Color(0xFF1E1E1E).withOpacity(0.8)
                                       : Colors.white.withOpacity(0.9)),
                             borderRadius: BorderRadius.only(
                               topLeft: const Radius.circular(16),
@@ -173,7 +173,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             message.text,
                             style: TextStyle(
                               color: isUser
-                                  ? Colors.white
+                                  ? (isDark ? Colors.black : Colors.white)
                                   : (isDark
                                         ? Colors.white.withOpacity(0.9)
                                         : Colors.black87),
@@ -210,7 +210,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                           decoration: InputDecoration(
                             filled: true,
                             fillColor: isDark
-                                ? const Color(0xFF2D2622)
+                                ? const Color(0xFF252525)
                                 : Colors.white,
                             hintText: '話しかける...',
                             hintStyle: TextStyle(
@@ -223,7 +223,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(30),
-                              borderSide: BorderSide.none,
+                              borderSide: isDark ? const BorderSide(color: Colors.white10) : BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: isDark ? const BorderSide(color: Colors.white10) : BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: isDark ? const BorderSide(color: Colors.white24) : BorderSide.none,
                             ),
                           ),
                           onSubmitted: (_) => _sendMessage(),
@@ -234,7 +242,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                         icon: const Icon(Icons.send),
                         onPressed: isLoading ? null : _sendMessage,
                         style: IconButton.styleFrom(
-                          backgroundColor: Colors.orangeAccent,
+                          backgroundColor: isDark ? Colors.white : Colors.black,
+                          foregroundColor: isDark ? Colors.black : Colors.white,
                           disabledBackgroundColor: Colors.grey,
                         ),
                       ),

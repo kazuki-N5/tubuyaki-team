@@ -6,7 +6,7 @@ part of 'ai_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$geminiConfigHash() => r'9fb06c97bd0600232acf98381efea0f1237105f3';
+String _$geminiConfigHash() => r'71df123070b7a8168eb23f81d5028431d1ef2f13';
 
 /// See also [geminiConfig].
 @ProviderFor(geminiConfig)

@@ -55,10 +55,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               children: [
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  leading: const CircleAvatar(
+                  leading: CircleAvatar(
                     radius: 30,
-                    backgroundColor: Colors.orangeAccent,
-                    child: Icon(Icons.person, size: 35, color: Colors.white),
+                    backgroundColor: isDark ? Colors.white : Colors.black,
+                    child: Icon(Icons.person, size: 35, color: isDark ? Colors.black : Colors.white),
                   ),
                   title: Text('ゲストユーザー', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? Colors.white : Colors.black87)),
                   subtitle: Text('タップしてログイン', style: TextStyle(fontSize: 13, color: isDark ? Colors.white60 : Colors.black54)),
@@ -79,15 +79,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFF9966), Color(0xFFFF5E62)],
+                  gradient: LinearGradient(
+                    colors: isDark 
+                      ? [const Color(0xFF434343), const Color(0xFF000000)]
+                      : [const Color(0xFFE0E0E0), const Color(0xFFBDBDBD)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.orange.withOpacity(0.3),
+                      color: Colors.black.withOpacity(0.2),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -109,8 +111,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ElevatedButton(
                       onPressed: () {},
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.orange[800],
+                        backgroundColor: isDark ? Colors.white : Colors.black,
+                        foregroundColor: isDark ? Colors.black : Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: const Text('詳細を見る', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -156,7 +158,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             child: Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(24),
-                                border: isSelected ? Border.all(color: Colors.orangeAccent, width: 3) : null,
+                                border: isSelected ? Border.all(color: isDark ? Colors.white : Colors.black, width: 3) : null,
                                 boxShadow: [
                                   BoxShadow(
                                     color: Colors.black.withAlpha(20),
@@ -230,20 +232,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         onPressed: () =>
                             ref.read(characterRepositoryProvider.notifier).switchCharacter(allChars[_currentPage]),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.orangeAccent,
-                          foregroundColor: Colors.white,
+                          backgroundColor: isDark ? Colors.white : Colors.black,
+                          foregroundColor: isDark ? Colors.black : Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                         ),
                         child: const Text('この子にする', style: TextStyle(fontWeight: FontWeight.bold)),
                       )
                     else
-                      const Row(
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.check_circle, color: Colors.orangeAccent),
-                          SizedBox(width: 8),
-                          Text('選択中', style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
+                          Icon(Icons.check_circle, color: isDark ? Colors.white : Colors.black),
+                          const SizedBox(width: 8),
+                          Text('選択中', style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold)),
                         ],
                       ),
                   ],
@@ -258,7 +260,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 child: ListTile(
                   tileColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  leading: const Icon(Icons.add_circle, color: Colors.orangeAccent),
+                  leading: Icon(Icons.add_circle, color: isDark ? Colors.white : Colors.black),
                   title: const Text('オリジナルキャラを作る', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
@@ -274,7 +276,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 child: ListTile(
                   tileColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  leading: const Icon(Icons.edit, color: Colors.orangeAccent),
+                  leading: Icon(Icons.edit, color: isDark ? Colors.white : Colors.black),
                   title: Text(allChars.firstWhere((c) => c.type == 'custom').name + ' の編集'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _showEditDialog(context, ref, allChars.firstWhere((c) => c.type == 'custom')),
@@ -291,7 +293,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   title: 'テーマ設定',
                   trailing: Theme(
                     data: Theme.of(context).copyWith(
-                      canvasColor: isDark ? const Color(0xFF2D2622) : Colors.white,
+                      canvasColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                     ),
                     child: DropdownButton<ThemeMode>(
                       value: themeMode,
@@ -317,7 +319,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   trailing: Switch(
                     value: notifSettings.isEnabled,
                     onChanged: (value) => ref.read(notificationSettingsProvider.notifier).setEnabled(value),
-                    activeColor: Colors.orangeAccent,
+                    activeColor: isDark ? Colors.white : Colors.black,
                   ),
                 ),
                 if (notifSettings.isEnabled) ...[
@@ -327,7 +329,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     title: 'まとめ時刻',
                     trailing: Text(
                       '${notifSettings.summaryTime.hour.toString().padLeft(2, '0')}:${notifSettings.summaryTime.minute.toString().padLeft(2, '0')}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orangeAccent),
+                      style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
                     ),
                     onTap: () => _showTimePicker(context, ref, notifSettings.summaryTime),
                   ),
@@ -398,8 +400,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     Widget? trailing,
     VoidCallback? onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListTile(
-      leading: Icon(icon, size: 22, color: Colors.orangeAccent),
+      leading: Icon(icon, size: 22, color: isDark ? Colors.white : Colors.black),
       title: Text(title, style: const TextStyle(fontSize: 15)),
       trailing: trailing ?? const Icon(Icons.chevron_right, size: 18),
       onTap: onTap,
@@ -482,7 +485,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ref.read(characterRepositoryProvider.notifier).updateCustomCharacter(newChar);
               Navigator.pop(context);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.orangeAccent, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
+              foregroundColor: Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.white,
+            ),
             child: const Text('保存'),
           ),
         ],

@@ -12,6 +12,9 @@ import '../../chat/domain/chat_message.dart';
 import '../../chat/data/chat_repository.dart';
 import '../../summary/domain/daily_summary.dart';
 import '../../summary/data/summary_repository.dart';
+import '../../character/data/character_repository.dart';
+import '../../../core/application/image_utils.dart';
+import '../../../core/presentation/widgets/character_icon.dart';
 
 class HistoryPage extends ConsumerStatefulWidget {
   const HistoryPage({super.key});
@@ -26,7 +29,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
   CalendarFormat _calendarFormat = CalendarFormat.month;
-  
+
   // 表示フィルターの状態（初期値は全て表示するためにセット扱いにするか、単一選択にするか検討）
   // ユーザーの要望に合わせて「記録・対話・まとめ」の3つを想定
   HistoryFilter _currentFilter = HistoryFilter.mutter;
@@ -98,7 +101,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.9),
+              color: isDark
+                  ? Colors.white.withOpacity(0.05)
+                  : Colors.white.withOpacity(0.9),
               borderRadius: BorderRadius.circular(20),
               border: isDark ? Border.all(color: Colors.white10) : null,
               boxShadow: [
@@ -125,18 +130,32 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               headerStyle: HeaderStyle(
                 formatButtonVisible: false,
                 titleCentered: true,
-                headerPadding: const EdgeInsets.symmetric(vertical: 4), // ヘッダーの余白を詰め
+                headerPadding: const EdgeInsets.symmetric(
+                  vertical: 4,
+                ), // ヘッダーの余白を詰め
                 titleTextStyle: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white70 : Colors.black87,
                 ),
-                leftChevronIcon: Icon(Icons.chevron_left, color: isDark ? Colors.white38 : Colors.black54),
-                rightChevronIcon: Icon(Icons.chevron_right, color: isDark ? Colors.white38 : Colors.black54),
+                leftChevronIcon: Icon(
+                  Icons.chevron_left,
+                  color: isDark ? Colors.white38 : Colors.black54,
+                ),
+                rightChevronIcon: Icon(
+                  Icons.chevron_right,
+                  color: isDark ? Colors.white38 : Colors.black54,
+                ),
               ),
               daysOfWeekStyle: DaysOfWeekStyle(
-                weekdayStyle: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black54),
-                weekendStyle: const TextStyle(fontSize: 12, color: Colors.redAccent),
+                weekdayStyle: TextStyle(
+                  fontSize: 12,
+                  color: isDark ? Colors.white38 : Colors.black54,
+                ),
+                weekendStyle: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.redAccent,
+                ),
               ),
               selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
               onDaySelected: (selectedDay, focusedDay) {
@@ -155,20 +174,31 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               },
               onHeaderTapped: (focusedDay) => _showDatePicker(context),
               calendarStyle: CalendarStyle(
-                defaultTextStyle: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : Colors.black87),
-                weekendTextStyle: const TextStyle(fontSize: 13, color: Colors.redAccent),
-                outsideTextStyle: TextStyle(fontSize: 13, color: isDark ? Colors.white10 : Colors.black26),
+                defaultTextStyle: TextStyle(
+                  fontSize: 13,
+                  color: isDark ? Colors.white70 : Colors.black87,
+                ),
+                weekendTextStyle: const TextStyle(
+                  fontSize: 13,
+                  color: Colors.redAccent,
+                ),
+                outsideTextStyle: TextStyle(
+                  fontSize: 13,
+                  color: isDark ? Colors.white10 : Colors.black26,
+                ),
                 todayDecoration: BoxDecoration(
-                  color: Colors.orangeAccent.withOpacity(isDark ? 0.15 : 0.3),
+                  color: (isDark ? Colors.white : Colors.black).withOpacity(
+                    0.1,
+                  ),
                   shape: BoxShape.circle,
                 ),
-                selectedDecoration: const BoxDecoration(
-                  color: Colors.orangeAccent,
+                selectedDecoration: BoxDecoration(
+                  color: isDark ? Colors.white : Colors.black,
                   shape: BoxShape.circle,
                 ),
                 markersMaxCount: 1,
-                markerDecoration: const BoxDecoration(
-                  color: Colors.orangeAccent,
+                markerDecoration: BoxDecoration(
+                  color: isDark ? Colors.white : Colors.black,
                   shape: BoxShape.circle,
                 ),
                 cellMargin: const EdgeInsets.all(4), // セル内の余白を微調整
@@ -183,9 +213,17 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               children: [
                 _buildFilterButton('記録', HistoryFilter.mutter, Icons.edit_note),
                 const SizedBox(width: 8),
-                _buildFilterButton('対話', HistoryFilter.chat, Icons.chat_bubble_outline),
+                _buildFilterButton(
+                  '対話',
+                  HistoryFilter.chat,
+                  Icons.chat_bubble_outline,
+                ),
                 const SizedBox(width: 8),
-                _buildFilterButton('まとめ', HistoryFilter.summary, Icons.auto_awesome),
+                _buildFilterButton(
+                  'まとめ',
+                  HistoryFilter.summary,
+                  Icons.auto_awesome,
+                ),
               ],
             ),
           ),
@@ -201,20 +239,22 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   final delta = notification.dragDetails!.primaryDelta ?? 0;
                   // delta の正負が ScrollUpdateNotification.scrollDelta と逆になる点に注意
                   // primaryDelta < 0 が「指を上に動かす（＝リストを上げる＝カレンダーを閉じる）」動作
-                  
+
                   // スクロール方向が変わったら蓄積距離をリセット
                   if (delta < 0 && _scrollDistance > 0) _scrollDistance = 0;
                   if (delta > 0 && _scrollDistance < 0) _scrollDistance = 0;
-                  
+
                   _scrollDistance += delta;
 
                   // 30ピクセル以上スクロールしたらカレンダーを切り替える
-                  if (_scrollDistance < -30) { // 上へスワイプ（閉じる）
+                  if (_scrollDistance < -30) {
+                    // 上へスワイプ（閉じる）
                     if (_calendarFormat != CalendarFormat.week) {
                       setState(() => _calendarFormat = CalendarFormat.week);
                     }
                     _scrollDistance = 0;
-                  } else if (_scrollDistance > 30) { // 下へスワイプ（開く）
+                  } else if (_scrollDistance > 30) {
+                    // 下へスワイプ（開く）
                     if (_calendarFormat != CalendarFormat.month) {
                       setState(() => _calendarFormat = CalendarFormat.month);
                     }
@@ -233,7 +273,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                           Icon(
                             Icons.history,
                             size: 64,
-                            color: Colors.orangeAccent.withOpacity(0.2),
+                            color: (isDark ? Colors.white : Colors.black)
+                                .withOpacity(0.1),
                           ),
                           const SizedBox(height: 16),
                           const Text(
@@ -249,7 +290,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         horizontal: 16,
                         vertical: 4,
                       ),
-                      itemCount: timelineItems.length + (displaySummary != null ? 1 : 0),
+                      itemCount:
+                          timelineItems.length +
+                          (displaySummary != null ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index < timelineItems.length) {
                           final item = timelineItems[index];
@@ -279,7 +322,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       builder: (context) => Container(
         height: 300,
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2D2622) : Colors.white,
+          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -289,7 +332,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 color: isDark ? Colors.black26 : Colors.grey[100],
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -297,14 +342,20 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   Text(
                     '年月を選択',
                     style: TextStyle(
-                      fontSize: 16, 
-                      fontWeight: FontWeight.bold, 
-                      color: isDark ? Colors.white70 : Colors.black87
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white70 : Colors.black87,
                     ),
                   ),
                   CupertinoButton(
                     padding: EdgeInsets.zero,
-                    child: const Text('完了', style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
+                    child: Text(
+                      '完了',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -343,14 +394,26 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected 
-              ? Colors.orangeAccent 
-              : (isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.6)),
+            color: isSelected
+                ? (isDark ? Colors.white : Colors.black)
+                : (isDark
+                      ? Colors.white.withOpacity(0.05)
+                      : Colors.white.withOpacity(0.6)),
             borderRadius: BorderRadius.circular(12),
             boxShadow: isSelected
-                ? [BoxShadow(color: Colors.orangeAccent.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))]
+                ? [
+                    BoxShadow(
+                      color: (isDark ? Colors.white : Colors.black).withOpacity(
+                        0.1,
+                      ),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
                 : [],
-            border: !isSelected && isDark ? Border.all(color: Colors.white10) : null,
+            border: !isSelected && isDark
+                ? Border.all(color: Colors.white10)
+                : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -358,7 +421,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               Icon(
                 icon,
                 size: 18,
-                color: isSelected ? Colors.white : (isDark ? Colors.white38 : Colors.black45),
+                color: isSelected
+                    ? (isDark ? Colors.black : Colors.white)
+                    : (isDark ? Colors.white38 : Colors.black45),
               ),
               const SizedBox(width: 4),
               Text(
@@ -366,7 +431,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                  color: isSelected ? Colors.white : (isDark ? Colors.white60 : Colors.black54),
+                  color: isSelected
+                      ? (isDark ? Colors.black : Colors.white)
+                      : (isDark ? Colors.white60 : Colors.black54),
                 ),
               ),
             ],
@@ -390,7 +457,9 @@ class _HistoryMutterItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.7),
+        color: isDark
+            ? Colors.white.withOpacity(0.08)
+            : Colors.white.withOpacity(0.7),
         borderRadius: BorderRadius.circular(16),
         border: isDark ? Border.all(color: Colors.white10) : null,
       ),
@@ -399,18 +468,27 @@ class _HistoryMutterItem extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.edit_note, size: 16, color: Colors.orangeAccent),
+              Icon(
+                Icons.edit_note,
+                size: 16,
+                color: isDark ? Colors.white70 : Colors.black54,
+              ),
               const SizedBox(width: 4),
               Text(
                 DateFormat('HH:mm').format(mutter.createdAt),
-                style: TextStyle(fontSize: 11, color: isDark ? Colors.white24 : Colors.black38),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isDark ? Colors.white24 : Colors.black38,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             mutter.content,
-            style: TextStyle(color: isDark ? Colors.white.withOpacity(0.9) : Colors.black87),
+            style: TextStyle(
+              color: isDark ? Colors.white.withOpacity(0.9) : Colors.black87,
+            ),
           ),
         ],
       ),
@@ -418,12 +496,13 @@ class _HistoryMutterItem extends StatelessWidget {
   }
 }
 
-class _HistoryChatItem extends StatelessWidget {
+class _HistoryChatItem extends ConsumerWidget {
   final ChatMessage message;
   const _HistoryChatItem({required this.message});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final character = ref.watch(characterRepositoryProvider);
     final isMe = message.isFromUser;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
@@ -435,12 +514,20 @@ class _HistoryChatItem extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isMe)
-            const Padding(
-              padding: EdgeInsets.only(right: 8, top: 4),
-              child: CircleAvatar(
-                radius: 12,
-                backgroundColor: Colors.orangeAccent,
-                child: Icon(Icons.face, size: 16, color: Colors.white),
+            Container(
+              padding: const EdgeInsets.only(right: 8, top: 4),
+              child: CharacterIcon(
+                character: character,
+                size: 24,
+                isDark: isDark,
+                onTap: () async {
+                  debugPrint('HistoryPage: CharacterIcon tapped');
+                  final path = await ImageUtils.cropCurrentCharacter(context, character);
+                  debugPrint('HistoryPage: Cropping result path: $path');
+                  if (path != null) {
+                    ref.read(characterRepositoryProvider.notifier).updateCharacterIcon(path);
+                  }
+                },
               ),
             ),
           Flexible(
@@ -448,13 +535,15 @@ class _HistoryChatItem extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: isMe
-                    ? (isDark ? Colors.orangeAccent.withOpacity(0.15) : Colors.orangeAccent.withOpacity(0.1))
+                    ? (isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.black.withOpacity(0.05))
                     : (isDark ? Colors.white.withOpacity(0.08) : Colors.white),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isMe
-                    ? Colors.orangeAccent.withOpacity(isDark ? 0.3 : 0.2)
-                    : (isDark ? Colors.white10 : Colors.transparent),
+                      ? (isDark ? Colors.white24 : Colors.black12)
+                      : (isDark ? Colors.white10 : Colors.transparent),
                 ),
               ),
               child: Column(
@@ -464,17 +553,19 @@ class _HistoryChatItem extends StatelessWidget {
                     message.text,
                     style: TextStyle(
                       fontSize: 14,
-                      color: isMe 
-                        ? (isDark ? Colors.orangeAccent.shade100 : Colors.orange[900]) 
-                        : (isDark ? Colors.white.withOpacity(0.9) : Colors.black87),
+                      color: isMe
+                          ? (isDark ? Colors.white : Colors.black)
+                          : (isDark
+                                ? Colors.white.withOpacity(0.9)
+                                : Colors.black87),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     DateFormat('HH:mm').format(message.createdAt),
                     style: TextStyle(
-                      fontSize: 10, 
-                      color: isDark ? Colors.white24 : Colors.black26
+                      fontSize: 10,
+                      color: isDark ? Colors.white24 : Colors.black26,
                     ),
                   ),
                 ],
@@ -499,14 +590,14 @@ class _HistorySummaryCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: isDark 
-            ? [const Color(0xFF2D2622), const Color(0xFF1E1B18)]
-            : [const Color(0xFFFFF4E0), const Color(0xFFFFE0B2)],
+          colors: isDark
+              ? [const Color(0xFF1E1E1E), const Color(0xFF121212)]
+              : [const Color(0xFFF8F8F8), const Color(0xFFEEEEEE)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: isDark ? Border.all(color: Colors.orangeAccent.withOpacity(0.1)) : null,
+        border: isDark ? Border.all(color: Colors.white10) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -520,13 +611,13 @@ class _HistorySummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, color: Colors.orangeAccent, size: 20),
+              const Icon(Icons.auto_awesome, color: Colors.grey, size: 20),
               const SizedBox(width: 8),
               Text(
                 '今日という日の手紙',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.orangeAccent : Colors.orange,
+                  color: isDark ? Colors.white70 : Colors.black87,
                 ),
               ),
             ],

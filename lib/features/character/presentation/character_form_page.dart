@@ -123,6 +123,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -130,7 +131,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
         title: const Text('パートナーの詳細設定'),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        foregroundColor: Colors.brown[800],
+        foregroundColor: isDark ? Colors.white : Colors.black,
       ),
       body: AnimatedBackground(
         child: Stack(
@@ -177,7 +178,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                               onPressed: _onGeneratePressed,
                               icon: Icons.brush,
                               label: '画像を生成',
-                              color: Colors.orange[800]!,
+                              color: isDark ? Colors.white : Colors.black,
                             ),
                             const SizedBox(height: 16),
                             _buildActionButton(
@@ -186,7 +187,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                               },
                               icon: Icons.upload,
                               label: 'アップロード',
-                              color: Colors.brown[600]!,
+                              color: isDark ? Colors.white24 : Colors.black12,
                             ),
                           ],
                         ),
@@ -216,11 +217,11 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                         label: Text(tag),
                         selected: isSelected,
                         onSelected: (_) => _onToggleTag(tag),
-                        selectedColor: Colors.orange[100],
+                        selectedColor: isDark ? Colors.white24 : Colors.black12,
                         labelStyle: TextStyle(
                           color: isSelected
-                              ? Colors.orange[900]
-                              : Colors.brown[700],
+                              ? (isDark ? Colors.white : Colors.black)
+                              : (isDark ? Colors.white38 : Colors.black45),
                           fontWeight: isSelected
                               ? FontWeight.bold
                               : FontWeight.normal,
@@ -248,9 +249,9 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.4),
+                      color: isDark ? Colors.black26 : Colors.white.withOpacity(0.4),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white.withOpacity(0.5)),
+                      border: Border.all(color: (isDark ? Colors.white : Colors.black).withOpacity(0.1)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +261,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                             Icon(
                               Icons.chat_bubble_outline,
                               size: 20,
-                              color: Colors.brown[700],
+                              color: isDark ? Colors.white38 : Colors.black45,
                             ),
                             const SizedBox(width: 8),
                             const Text(
@@ -299,7 +300,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isUser
-                                        ? Colors.orange[200]
+                                        ? (isDark ? Colors.white24 : Colors.black12)
                                         : Colors.white,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -323,7 +324,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                             IconButton(
                               onPressed: _sendMessage,
                               icon: const Icon(Icons.send),
-                              color: Colors.orange[800],
+                              color: isDark ? Colors.white : Colors.black,
                             ),
                           ],
                         ),
@@ -341,8 +342,8 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                         ).popUntil((route) => route.isFirst);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.brown[800],
-                        foregroundColor: Colors.white,
+                        backgroundColor: isDark ? Colors.white : Colors.black,
+                        foregroundColor: isDark ? Colors.black : Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -373,9 +374,9 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
               bottom: _isPopupVisible ? 0 : -size.height * 0.7,
               child: Container(
                 height: size.height * 0.7,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(32),
                     topRight: Radius.circular(32),
                   ),
@@ -397,19 +398,20 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
   }
 
   Widget _buildPopupContent(Size size) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (_isGenerating) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(color: Colors.orangeAccent),
+            const CircularProgressIndicator(color: Colors.grey),
             const SizedBox(height: 24),
             Text(
               '画像を生成しています...',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.brown[800],
+                color: isDark ? Colors.white70 : Colors.black87,
               ),
             ),
           ],
@@ -422,9 +424,13 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
         padding: const EdgeInsets.all(24.0),
         child: Column(
           children: [
-            const Text(
+            Text(
               '生成された画像',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 20, 
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black,
+              ),
             ),
             const SizedBox(height: 24),
             Expanded(
@@ -441,7 +447,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                     onPressed: _onRedo,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: BorderSide(color: Colors.brown[300]!),
+                      side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
                     ),
                     child: const Text('やり直す'),
                   ),
@@ -451,8 +457,8 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                   child: ElevatedButton(
                     onPressed: _onUseThisImage,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange[800],
-                      foregroundColor: Colors.white,
+                      backgroundColor: isDark ? Colors.white : Colors.black,
+                      foregroundColor: isDark ? Colors.black : Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: const Text('これにする'),
@@ -474,13 +480,17 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'AIで理想の姿を生成',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 22, 
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : Colors.black,
+                ),
               ),
               IconButton(
                 onPressed: () => setState(() => _isPopupVisible = false),
-                icon: const Icon(Icons.close),
+                icon: Icon(Icons.close, color: isDark ? Colors.white70 : Colors.black54),
               ),
             ],
           ),
@@ -506,8 +516,8 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
               icon: const Icon(Icons.brush),
               label: const Text('画像を生成する', style: TextStyle(fontSize: 18)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange[800],
-                foregroundColor: Colors.white,
+                backgroundColor: isDark ? Colors.white : Colors.black,
+                foregroundColor: isDark ? Colors.black : Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -526,6 +536,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
     required String label,
     required Color color,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
@@ -533,8 +544,8 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
         icon: Icon(icon, size: 18),
         label: Text(label),
         style: ElevatedButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: Colors.white,
+          backgroundColor: isDark ? Colors.white : Colors.black,
+          foregroundColor: isDark ? Colors.black : Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -546,6 +557,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
   }
 
   Widget _buildSectionTitle(String title) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
@@ -553,7 +565,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.bold,
-          color: Colors.brown[900],
+          color: isDark ? Colors.white70 : Colors.black,
         ),
       ),
     );
@@ -564,13 +576,16 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
     String hint, {
     int maxLines = 1,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return TextField(
       controller: controller,
       maxLines: maxLines,
+      style: TextStyle(color: isDark ? Colors.white : Colors.black),
       decoration: InputDecoration(
         hintText: hint,
+        hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.7),
+        fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.7),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -588,15 +603,18 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
     List<String> items,
     ValueChanged<String?> onChanged,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.7),
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.7),
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
+          dropdownColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          style: TextStyle(color: isDark ? Colors.white : Colors.black),
           items: items
               .map((e) => DropdownMenuItem(value: e, child: Text(e)))
               .toList(),

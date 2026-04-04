@@ -14,6 +14,7 @@ class CharacterRepository extends _$CharacterRepository {
       tone: 'お姉さん。〜ね、〜よ。優しく包み込む。',
       personality: '面倒見の良いお姉さんタイプ。聞き上手。',
       type: 'sister',
+      imageAssetPath: 'assets/oneesann.png',
     ),
     const Character(
       id: 'fri_kouta',
@@ -21,6 +22,7 @@ class CharacterRepository extends _$CharacterRepository {
       tone: '友達。〜だよ、〜じゃん？',
       personality: '明るくフランクな親友。軽いノリ。',
       type: 'friend',
+      imageAssetPath: 'assets/kodomo.png',
     ),
     const Character(
       id: 'log_rei',
@@ -28,6 +30,7 @@ class CharacterRepository extends _$CharacterRepository {
       tone: '論理的。〜です、〜と考えられます。',
       personality: '冷静沈着で落ち着いた話し相手。分析的。',
       type: 'logical',
+      imageAssetPath: 'assets/oneesann.png',
     ),
   ];
 
@@ -64,6 +67,19 @@ class CharacterRepository extends _$CharacterRepository {
     } else {
       // 状態を強制的に再通知してリストの更新を知らせる
       ref.invalidateSelf();
+    }
+  }
+
+  /// キャラクターのアイコンを更新する
+  void updateCharacterIcon(String localPath) {
+    // iconPathに保存し、元のimageAssetPathはそのまま残す
+    state = state.copyWith(iconPath: localPath);
+    final box = Hive.box<Character>('settingsBox');
+    box.put('active', state);
+
+    // もしカスタムキャラなら 'custom' も更新しておく
+    if (state.type == 'custom') {
+      box.put('custom', state);
     }
   }
 

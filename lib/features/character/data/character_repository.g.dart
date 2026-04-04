@@ -22,7 +22,7 @@ final characterListProvider = AutoDisposeProvider<List<Character>>.internal(
 
 typedef CharacterListRef = AutoDisposeProviderRef<List<Character>>;
 String _$characterRepositoryHash() =>
-    r'a808e39189dcfa7f25ef3fe0ff92e5cebaaa6c5e';
+    r'19bf40769930591a19e2f871b99b74a82982fedf';
 
 /// See also [CharacterRepository].
 @ProviderFor(CharacterRepository)

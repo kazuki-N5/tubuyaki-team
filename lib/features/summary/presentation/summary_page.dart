@@ -44,7 +44,7 @@ class SummaryPage extends ConsumerWidget {
             if (isLoading)
               const Center(child: Padding(
                 padding: EdgeInsets.all(32.0),
-                child: CircularProgressIndicator(color: Colors.orangeAccent),
+                child: CircularProgressIndicator(color: Colors.grey),
               )),
           ],
         ),
@@ -56,7 +56,7 @@ class SummaryPage extends ConsumerWidget {
     return Column(
       children: [
         const SizedBox(height: 60),
-        Icon(Icons.mark_email_unread_outlined, size: 80, color: Colors.orangeAccent.withAlpha(isDark ? 60 : 100)),
+        Icon(Icons.mark_email_unread_outlined, size: 80, color: (isDark ? Colors.white : Colors.black).withOpacity(0.2)),
         const SizedBox(height: 24),
         Text('今日一日のつぶやきをまとめませんか？', 
           textAlign: TextAlign.center,
@@ -75,8 +75,8 @@ class SummaryPage extends ConsumerWidget {
           icon: const Icon(Icons.auto_awesome),
           label: const Text('まとめを作成する'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.orangeAccent,
-            foregroundColor: Colors.white,
+            backgroundColor: isDark ? Colors.white : Colors.black,
+            foregroundColor: isDark ? Colors.black : Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
           ),
@@ -106,7 +106,7 @@ class SummaryPage extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF2D2622) : Colors.white,
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -162,7 +162,7 @@ class SummaryPage extends ConsumerWidget {
 
   Widget _buildEmotionChart(Map<String, double> scores, bool isDark) {
     final Map<String, Color> emotionColors = {
-      'happy': Colors.orangeAccent,
+      'happy': Colors.grey,
       'sad': isDark ? Colors.blueAccent.shade100 : Colors.blueAccent,
       'angry': Colors.redAccent,
       'calm': isDark ? Colors.tealAccent.shade400 : Colors.tealAccent.shade700,

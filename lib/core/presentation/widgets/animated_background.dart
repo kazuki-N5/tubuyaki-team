@@ -12,7 +12,6 @@ class AnimatedBackground extends StatefulWidget {
 class _AnimatedBackgroundState extends State<AnimatedBackground>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  final List<Particle> _particles = List.generate(20, (_) => Particle());
 
   @override
   void initState() {
@@ -31,6 +30,14 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // メイン画面（MainLayoutScreen）の配色と統一感を持たせたプレミアムな配色
+    final color1 = isDark ? const Color(0xFF121212) : Colors.white;
+    final color2Low = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF5F5F5);
+    final color2High = isDark ? const Color(0xFF252525) : const Color(0xFFEEEEEE);
+    final color3 = isDark ? const Color(0xFF121212) : Colors.white;
+
     return Stack(
       children: [
         // Breathing Background Gradient
@@ -40,29 +47,19 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
             return Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                   colors: [
-                    const Color(0xFFFFF5F0), // Peach
+                    color1,
                     Color.lerp(
-                      const Color(0xFFFFE4D6),
-                      const Color(0xFFFFD1B8),
+                      color2Low,
+                      color2High,
                       (sin(_controller.value * 2 * pi) + 1) / 2,
                     )!,
-                    const Color(0xFFFFF0E0),
+                    color3,
                   ],
                 ),
               ),
-            );
-          },
-        ),
-        // Floating Particles
-        AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            return CustomPaint(
-              painter: ParticlePainter(_particles, _controller.value),
-              size: Size.infinite,
             );
           },
         ),
@@ -70,42 +67,4 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
       ],
     );
   }
-}
-
-class Particle {
-  double x = Random().nextDouble();
-  double y = Random().nextDouble();
-  double size = Random().nextDouble() * 4 + 2;
-  double speed = Random().nextDouble() * 0.02 + 0.01;
-  double opacity = Random().nextDouble() * 0.3 + 0.1;
-
-  void update() {
-    y -= speed * 0.01;
-    if (y < -0.1) y = 1.1;
-  }
-}
-
-class ParticlePainter extends CustomPainter {
-  final List<Particle> particles;
-  final double animationValue;
-
-  ParticlePainter(this.particles, this.animationValue);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.orange.withOpacity(0.1);
-
-    for (var particle in particles) {
-      particle.update();
-      final offset = Offset(
-        particle.x * size.width,
-        particle.y * size.height,
-      );
-      paint.color = Colors.orange.withOpacity(particle.opacity);
-      canvas.drawCircle(offset, particle.size, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
