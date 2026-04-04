@@ -38,6 +38,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   bool _isPopupVisible = false;
   bool _isGenerating = false;
   bool _hasGeneratedTemp = false;
+  bool _isSaving = false;
   String? _selectedSourceImage;
   final List<String> _selectedReferenceFeatures = [];
 
@@ -136,7 +137,10 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     });
   }
 
-  void _onRegisterCharacter() {
+  void _onRegisterCharacter() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+
     final char = Character(
       id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
       name: _nameController.text.isEmpty ? 'カスタムパートナー' : _nameController.text,
@@ -149,10 +153,12 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
       tags: _selectedPersonalityTags,
     );
 
-    ref.read(characterRepositoryProvider.notifier).updateCustomCharacter(char);
-    ref.read(characterRepositoryProvider.notifier).switchCharacter(char);
+    await ref.read(characterRepositoryProvider.notifier).updateCustomCharacter(char);
+    await ref.read(characterRepositoryProvider.notifier).switchCharacter(char);
     
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (mounted) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
   }
 
   void _sendMessage() async {

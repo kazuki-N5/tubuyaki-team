@@ -50,24 +50,24 @@ class CharacterRepository extends _$CharacterRepository {
   }
 
   /// キャラクターを切り替える
-  void switchCharacter(Character char) {
+  Future<void> switchCharacter(Character char) async {
     final box = Hive.box<Character>('settingsBox');
-    box.put('active', char);
+    await box.put('active', char);
     state = char;
   }
 
   /// カスタムキャラクターを更新/追加する
-  void updateCustomCharacter(Character customChar) {
+  Future<void> updateCustomCharacter(Character customChar) async {
     final box = Hive.box<Character>('settingsBox');
     final customBox = Hive.box<Character>('customCharactersBox');
     
     // IDをキーにして保存
-    customBox.put(customChar.id, customChar);
+    await customBox.put(customChar.id, customChar);
     
     // もし今このキャラを使っているなら、サーバーのactive状態も更新
     if (state.id == customChar.id) {
       state = customChar;
-      box.put('active', customChar);
+      await box.put('active', customChar);
     }
     
     // 状態の変化を通知
@@ -75,20 +75,20 @@ class CharacterRepository extends _$CharacterRepository {
   }
 
   /// キャラクターを削除する
-  void deleteCharacter(String id) {
+  Future<void> deleteCharacter(String id) async {
     final customBox = Hive.box<Character>('customCharactersBox');
     final char = customBox.get(id);
     if (char != null && char.iconPath != null) {
       try {
         final file = File(char.iconPath!);
         if (file.existsSync()) {
-          file.deleteSync();
+          await file.delete();
         }
       } catch (e) {
         // ファイルの削除ミスは無視
       }
     }
-    customBox.delete(id);
+    await customBox.delete(id);
 
     // もし削除したキャラが現在アクティブなら、デフォルト（プリセット1）に切り替える
     if (state.id == id) {
@@ -99,15 +99,15 @@ class CharacterRepository extends _$CharacterRepository {
   }
 
   /// キャラクターのアイコンを更新する
-  void updateCharacterIcon(String localPath) {
+  Future<void> updateCharacterIcon(String localPath) async {
     state = state.copyWith(iconPath: localPath);
     final box = Hive.box<Character>('settingsBox');
-    box.put('active', state);
+    await box.put('active', state);
 
     // もしカスタムキャラなら customCharactersBox も更新しておく
     if (state.type == 'custom') {
       final customBox = Hive.box<Character>('customCharactersBox');
-      customBox.put(state.id, state);
+      await customBox.put(state.id, state);
     }
   }
 

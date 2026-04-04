@@ -137,6 +137,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   final isSelected = activeChar.id == char.id;
 
                   return AnimatedBuilder(
+                    key: ValueKey(char.id),
                     animation: _pageController,
                     builder: (context, child) {
                       double value = 1.0;
@@ -239,7 +240,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 child: Column(
                   children: [
                     if (allChars.isNotEmpty) ...[
-                      // ガード：インデックスが範囲外の場合は安全なインデックスを使用
                       () {
                         final safePage = _currentPage.clamp(0, allChars.length - 1);
                         final focusedChar = allChars[safePage];

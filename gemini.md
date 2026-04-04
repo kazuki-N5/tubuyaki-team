@@ -1,7 +1,7 @@
 # アプリ設計書：tubuyaki (仮)
 ## 0. 前提条件
 - 実装した内容は必ず説明する。
-- 編集が完了したら、必ずMCP（run_command）を使用して `git add .`, `git commit`, `git push` を一括で実行する。
+- 編集が完了したら、必ずgithub mcpを使用して `git add .`, `git commit` を実行する。
 
 ## 1. コンセプト
 「いつも隣にいて、今日という一日を優しく受け止めてくれるAIパートナー」
