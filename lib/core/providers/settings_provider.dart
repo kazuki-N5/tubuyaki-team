@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
+// テーマ設定のプロバイダー
+final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
+  return ThemeModeNotifier();
+});
+
+class ThemeModeNotifier extends StateNotifier<ThemeMode> {
+  ThemeModeNotifier() : super(ThemeMode.system) {
+    _loadTheme();
+  }
+
+  void _loadTheme() {
+    final box = Hive.box('appSettingsBox');
+    final modeIndex = box.get('themeMode', defaultValue: ThemeMode.system.index);
+    state = ThemeMode.values[modeIndex];
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    state = mode;
+    final box = Hive.box('appSettingsBox');
+    box.put('themeMode', mode.index);
+  }
+}
+
+// 通知設定（ふり返り時間など）のプロバイダー
+final notificationSettingsProvider = StateNotifierProvider<NotificationSettingsNotifier, NotificationSettings>((ref) {
+  return NotificationSettingsNotifier();
+});
+
+class NotificationSettings {
+  final bool isEnabled;
+  final TimeOfDay summaryTime;
+
+  NotificationSettings({required this.isEnabled, required this.summaryTime});
+
+  NotificationSettings copyWith({bool? isEnabled, TimeOfDay? summaryTime}) {
+    return NotificationSettings(
+      isEnabled: isEnabled ?? this.isEnabled,
+      summaryTime: summaryTime ?? this.summaryTime,
+    );
+  }
+}
+
+class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
+  NotificationSettingsNotifier()
+      : super(NotificationSettings(
+          isEnabled: true,
+          summaryTime: const TimeOfDay(hour: 22, minute: 0),
+        )) {
+    _loadSettings();
+  }
+
+  void _loadSettings() {
+    final box = Hive.box('appSettingsBox');
+    final isEnabled = box.get('notifEnabled', defaultValue: true);
+    final hour = box.get('notifHour', defaultValue: 22);
+    final minute = box.get('notifMinute', defaultValue: 0);
+
+    state = NotificationSettings(
+      isEnabled: isEnabled,
+      summaryTime: TimeOfDay(hour: hour, minute: minute),
+    );
+  }
+
+  void setEnabled(bool value) {
+    state = state.copyWith(isEnabled: value);
+    Hive.box('appSettingsBox').put('notifEnabled', value);
+  }
+
+  void setSummaryTime(TimeOfDay time) {
+    state = state.copyWith(summaryTime: time);
+    final box = Hive.box('appSettingsBox');
+    box.put('notifHour', time.hour);
+    box.put('notifMinute', time.minute);
+  }
+}

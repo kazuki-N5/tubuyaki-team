@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tubuyaki/features/chat/data/chat_repository.dart';
+import 'package:tubuyaki/features/chat/application/chat_service.dart';
+
+class ChatPage extends ConsumerStatefulWidget {
+  const ChatPage({super.key});
+
+  @override
+  ConsumerState<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends ConsumerState<ChatPage> {
+  late final TextEditingController _textController;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// メッセージ送信
+  Future<void> _sendMessage() async {
+    final text = _textController.text.trim();
+    final isLoading = ref.read(chatServiceProvider);
+
+    if (text.isNotEmpty && !isLoading) {
+      ref.read(chatRepositoryProvider.notifier).addMessage(text, true);
+      _textController.clear();
+
+      // 送信後、一番下にスクロール
+      _scrollToBottom();
+
+      // AI応答待ち
+      await ref.read(chatServiceProvider.notifier).talkToAI(text);
+
+      // 応答後、また一番下にスクロール
+      _scrollToBottom();
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatHistory = ref.watch(chatRepositoryProvider);
+    final isLoading = ref.watch(chatServiceProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを変えない（背景画像を固定）
+      appBar: AppBar(
+        title: const Text(
+          'AIとの会話',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+      extendBodyBehindAppBar: true,
+      body: Stack(
+        children: [
+          // 背景画像 (resizeToAvoidBottomInset: false によりリサイズされない)
+          Positioned.fill(
+            child: Image.asset('assets/oneesann.png', fit: BoxFit.cover),
+          ),
+          Column(
+            children: [
+              Expanded(
+                child: ShaderMask(
+                  shaderCallback: (Rect bounds) {
+                    return LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.white.withOpacity(0.01),
+                        Colors.white,
+                      ],
+                      stops: const [0.0, 0.4, 0.6], // 0.4(40%)あたりから徐々に不透明に
+                    ).createShader(bounds);
+                  },
+                  blendMode: BlendMode.dstIn,
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.only(
+                      left: 16,
+                      right: 16,
+                      top: 120,
+                      bottom: 16,
+                    ),
+                    itemCount: chatHistory.length + (isLoading ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      // 入力中インジケータ
+                      if (index == chatHistory.length) {
+                        return Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.only(
+                              left: 12.0,
+                              bottom: 16,
+                            ),
+                            child: Text(
+                              'AIが考え中...',
+                              style: TextStyle(
+                                color: isDark
+                                    ? Colors.white38
+                                    : Colors.grey.shade600,
+                                fontSize: 11,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      final message = chatHistory[index];
+                      final isUser = message.isFromUser;
+                      return Align(
+                        alignment: isUser
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.of(context).size.width * 0.75,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isUser
+                                ? Colors.orangeAccent.withOpacity(0.9)
+                                : (isDark
+                                      ? const Color(0xFF2D2622).withOpacity(0.8)
+                                      : Colors.white.withOpacity(0.9)),
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(16),
+                              topRight: const Radius.circular(16),
+                              bottomLeft: Radius.circular(isUser ? 16 : 4),
+                              bottomRight: Radius.circular(isUser ? 4 : 16),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(isDark ? 10 : 5),
+                                blurRadius: 5,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            message.text,
+                            style: TextStyle(
+                              color: isUser
+                                  ? Colors.white
+                                  : (isDark
+                                        ? Colors.white.withOpacity(0.9)
+                                        : Colors.black87),
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+
+              // 下部の入力欄
+              Padding(
+                // キーボードの高さから、背後にあるナビゲーションバーの高さを引いて調整する
+                padding: EdgeInsets.only(
+                  bottom:
+                      (MediaQuery.of(context).viewInsets.bottom -
+                              (kBottomNavigationBarHeight +
+                                  MediaQuery.of(context).viewPadding.bottom))
+                          .clamp(0.0, double.infinity),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _textController,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black,
+                          ),
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: isDark
+                                ? const Color(0xFF2D2622)
+                                : Colors.white,
+                            hintText: '話しかける...',
+                            hintStyle: TextStyle(
+                              fontSize: 14,
+                              color: isDark ? Colors.white30 : Colors.black38,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          onSubmitted: (_) => _sendMessage(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.filled(
+                        icon: const Icon(Icons.send),
+                        onPressed: isLoading ? null : _sendMessage,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.orangeAccent,
+                          disabledBackgroundColor: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

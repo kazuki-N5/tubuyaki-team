@@ -1,0 +1,493 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tubuyaki/core/providers/settings_provider.dart';
+import 'package:tubuyaki/features/character/data/character_repository.dart';
+import 'package:tubuyaki/features/character/domain/character.dart';
+import 'package:tubuyaki/features/character/presentation/character_form_page.dart';
+
+class SettingsPage extends ConsumerStatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  late PageController _pageController;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(viewportFraction: 0.8);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activeChar = ref.watch(characterRepositoryProvider);
+    final allChars = ref.watch(characterListProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final notifSettings = ref.watch(notificationSettingsProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('設定', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          children: [
+            // 1. プロフィールセクション (Firebase連携用プレースホルダー)
+            _buildSection(
+              context,
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  leading: const CircleAvatar(
+                    radius: 30,
+                    backgroundColor: Colors.orangeAccent,
+                    child: Icon(Icons.person, size: 35, color: Colors.white),
+                  ),
+                  title: Text('ゲストユーザー', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? Colors.white : Colors.black87)),
+                  subtitle: Text('タップしてログイン', style: TextStyle(fontSize: 13, color: isDark ? Colors.white60 : Colors.black54)),
+                  trailing: Icon(Icons.chevron_right, color: isDark ? Colors.white24 : Colors.grey),
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Firebase連携は準備中です')),
+                    );
+                  },
+                ),
+              ],
+            ),
+
+            // 2. プレミアムプラン誘導
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFF9966), Color(0xFFFF5E62)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.orange.withOpacity(0.3),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.star, color: Colors.white),
+                        SizedBox(width: 8),
+                        Text('プレミアムプラン', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('広告を非表示にして、すべての機能を解放しましょう。', style: TextStyle(color: Colors.white, fontSize: 13)),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {},
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.orange[800],
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('詳細を見る', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // 3. パートナー選択 (既存機能をセクション化)
+            _buildSectionTitle('パートナー設定', isDark),
+            SizedBox(
+              height: 480,
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: allChars.length,
+                onPageChanged: (index) => setState(() => _currentPage = index),
+                itemBuilder: (context, index) {
+                  final char = allChars[index];
+                  final isSelected = activeChar.id == char.id;
+
+                  return AnimatedBuilder(
+                    animation: _pageController,
+                    builder: (context, child) {
+                      double value = 1.0;
+                      if (_pageController.position.hasContentDimensions) {
+                        value = (_pageController.page! - index).abs();
+                        value = (1 - (value * 0.15)).clamp(0.0, 1.0);
+                      }
+                      return Center(
+                        child: SizedBox(
+                          height: Curves.easeInOut.transform(value) * 450,
+                          width: Curves.easeInOut.transform(value) * 300,
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                border: isSelected ? Border.all(color: Colors.orangeAccent, width: 3) : null,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withAlpha(20),
+                                    blurRadius: 15,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    // ダミー画像
+                                    Container(color: Colors.grey[350]),
+                                    Image.asset(
+                                      'assets/oneesann.png',
+                                      fit: BoxFit.cover,
+                                      alignment: Alignment.topCenter,
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          const Center(child: Icon(Icons.person, size: 80, color: Colors.white)),
+                                    ),
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Colors.black.withAlpha(150),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      bottom: 20,
+                                      left: 20,
+                                      right: 20,
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(char.name,
+                                              style: const TextStyle(
+                                                  color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                                          const SizedBox(height: 4),
+                                          Text(char.personality,
+                                              style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Column(
+                  children: [
+                    if (activeChar.id != allChars[_currentPage].id)
+                      ElevatedButton(
+                        onPressed: () =>
+                            ref.read(characterRepositoryProvider.notifier).switchCharacter(allChars[_currentPage]),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.orangeAccent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                        ),
+                        child: const Text('この子にする', style: TextStyle(fontWeight: FontWeight.bold)),
+                      )
+                    else
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.orangeAccent),
+                          SizedBox(width: 8),
+                          Text('選択中', style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            
+            // オリジナルキャラ作成導線
+            if (!allChars.any((c) => c.type == 'custom'))
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: ListTile(
+                  tileColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  leading: const Icon(Icons.add_circle, color: Colors.orangeAccent),
+                  title: const Text('オリジナルキャラを作る', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (context) => const CharacterFormPage()),
+                    );
+                  },
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: ListTile(
+                  tileColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  leading: const Icon(Icons.edit, color: Colors.orangeAccent),
+                  title: Text(allChars.firstWhere((c) => c.type == 'custom').name + ' の編集'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _showEditDialog(context, ref, allChars.firstWhere((c) => c.type == 'custom')),
+                ),
+              ),
+
+            // 4. アプリ設定セクション
+            _buildSectionTitle('アプリ設定', isDark),
+            _buildSection(
+              context,
+              children: [
+                _buildSettingsTile(
+                  icon: Icons.brightness_6,
+                  title: 'テーマ設定',
+                  trailing: Theme(
+                    data: Theme.of(context).copyWith(
+                      canvasColor: isDark ? const Color(0xFF2D2622) : Colors.white,
+                    ),
+                    child: DropdownButton<ThemeMode>(
+                      value: themeMode,
+                      underline: const SizedBox(),
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      items: const [
+                        DropdownMenuItem(value: ThemeMode.system, child: Text('システム')),
+                        DropdownMenuItem(value: ThemeMode.light, child: Text('ライト')),
+                        DropdownMenuItem(value: ThemeMode.dark, child: Text('ダーク')),
+                      ],
+                      onChanged: (mode) {
+                        if (mode != null) {
+                          ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                _buildSettingsTile(
+                  icon: Icons.notifications_active,
+                  title: 'ふり返り通知',
+                  trailing: Switch(
+                    value: notifSettings.isEnabled,
+                    onChanged: (value) => ref.read(notificationSettingsProvider.notifier).setEnabled(value),
+                    activeColor: Colors.orangeAccent,
+                  ),
+                ),
+                if (notifSettings.isEnabled) ...[
+                  const Divider(height: 1),
+                  _buildSettingsTile(
+                    icon: Icons.access_time,
+                    title: 'まとめ時刻',
+                    trailing: Text(
+                      '${notifSettings.summaryTime.hour.toString().padLeft(2, '0')}:${notifSettings.summaryTime.minute.toString().padLeft(2, '0')}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orangeAccent),
+                    ),
+                    onTap: () => _showTimePicker(context, ref, notifSettings.summaryTime),
+                  ),
+                ],
+              ],
+            ),
+
+            // 5. サポート
+            _buildSectionTitle('サポート', isDark),
+            _buildSection(
+              context,
+              children: [
+                _buildSettingsTile(
+                  icon: Icons.message_outlined,
+                  title: 'ご意見・不具合報告',
+                  onTap: () {},
+                ),
+                const Divider(height: 1),
+                _buildSettingsTile(
+                  icon: Icons.info_outline,
+                  title: 'アプリのバージョン',
+                  trailing: const Text('1.0.0', style: TextStyle(color: Colors.grey)),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 60),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 24, top: 24, bottom: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          title,
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white38 : Colors.grey),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSection(BuildContext context, {required List<Widget> children}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.7),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.3),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(children: children),
+      ),
+    );
+  }
+
+  Widget _buildSettingsTile({
+    required IconData icon,
+    required String title,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
+    return ListTile(
+      leading: Icon(icon, size: 22, color: Colors.orangeAccent),
+      title: Text(title, style: const TextStyle(fontSize: 15)),
+      trailing: trailing ?? const Icon(Icons.chevron_right, size: 18),
+      onTap: onTap,
+    );
+  }
+
+  void _showTimePicker(BuildContext context, WidgetRef ref, TimeOfDay initialTime) {
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => Container(
+        height: 300,
+        color: CupertinoColors.systemBackground.resolveFrom(context),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 200,
+              child: CupertinoDatePicker(
+                mode: CupertinoDatePickerMode.time,
+                initialDateTime: DateTime(2024, 1, 1, initialTime.hour, initialTime.minute),
+                onDateTimeChanged: (dateTime) {
+                  ref.read(notificationSettingsProvider.notifier).setSummaryTime(
+                        TimeOfDay(hour: dateTime.hour, minute: dateTime.minute),
+                      );
+                },
+              ),
+            ),
+            CupertinoButton(
+              child: const Text('決定'),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showEditDialog(BuildContext context, WidgetRef ref, Character? existing) {
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final personalityController = TextEditingController(text: existing?.personality ?? '');
+    final toneController = TextEditingController(text: existing?.tone ?? '');
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('オリジナルキャラ設定', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(labelText: '名前', hintText: '例: めるめる'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: personalityController,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: '性格', hintText: '例: 甘えん坊でちょっとドジ'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: toneController,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: '口調', hintText: '例: 〜だよぉ、〜なのです！'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('キャンセル')),
+          ElevatedButton(
+            onPressed: () {
+              final newChar = Character(
+                id: existing?.id ?? 'custom_user',
+                name: nameController.text.isEmpty ? 'カスタム' : nameController.text,
+                personality: personalityController.text.isEmpty ? 'あなたのオリジナルパートナー' : personalityController.text,
+                tone: toneController.text.isEmpty ? '標準的' : toneController.text,
+                type: 'custom',
+              );
+              ref.read(characterRepositoryProvider.notifier).updateCustomCharacter(newChar);
+              Navigator.pop(context);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.orangeAccent, foregroundColor: Colors.white),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
