@@ -238,27 +238,36 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   children: [
-                    if (activeChar.id != allChars[_currentPage].id)
-                      ElevatedButton(
-                        onPressed: () =>
-                            ref.read(characterRepositoryProvider.notifier).switchCharacter(allChars[_currentPage]),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isDark ? Colors.white : Colors.black,
-                          foregroundColor: isDark ? Colors.black : Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                        ),
-                        child: const Text('この子にする', style: TextStyle(fontWeight: FontWeight.bold)),
-                      )
-                    else
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_circle, color: isDark ? Colors.white : Colors.black),
-                          const SizedBox(width: 8),
-                          Text('選択中', style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
+                    if (allChars.isNotEmpty) ...[
+                      // ガード：インデックスが範囲外の場合は安全なインデックスを使用
+                      () {
+                        final safePage = _currentPage.clamp(0, allChars.length - 1);
+                        final focusedChar = allChars[safePage];
+                        
+                        if (activeChar.id != focusedChar.id) {
+                          return ElevatedButton(
+                            onPressed: () =>
+                                ref.read(characterRepositoryProvider.notifier).switchCharacter(focusedChar),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isDark ? Colors.white : Colors.black,
+                              foregroundColor: isDark ? Colors.black : Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                            ),
+                            child: const Text('この子にする', style: TextStyle(fontWeight: FontWeight.bold)),
+                          );
+                        } else {
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle, color: isDark ? Colors.white : Colors.black),
+                              const SizedBox(width: 8),
+                              Text('選択中', style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold)),
+                            ],
+                          );
+                        }
+                      }(),
+                    ],
                   ],
                 ),
               ),
@@ -401,33 +410,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
           ),
           TextButton(
-            onPressed: () {
-              final characters = ref.read(characterListProvider);
-              final idToDelete = char.id;
-              final wasLast = _currentPage == characters.length - 1;
-              final isOnlyOne = characters.length == 1;
-
-              ref.read(characterRepositoryProvider.notifier).deleteCharacter(idToDelete);
+            onPressed: () async {
+              final allCharsSnapshot = ref.read(characterListProvider);
+              final deletingIndex = allCharsSnapshot.indexOf(char);
+              
               Navigator.pop(context);
+              
+              await ref.read(characterRepositoryProvider.notifier).deleteCharacter(char.id);
 
-              // 削除後のページ位置調整
-              if (isOnlyOne) {
-                setState(() => _currentPage = 0);
-              } else if (wasLast && _currentPage > 0) {
-                _pageController.animateToPage(
-                  _currentPage - 1,
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                );
-              } else {
-                // 最後以外を削除した場合は、その場で留まり
-                // 次の要素がそのままスライドしてくる形になる
-                // PageViewのkeyにより強制的に再描画される
+              if (mounted) {
+                final newList = ref.read(characterListProvider);
+                int newIndex = _currentPage;
+                
+                if (deletingIndex <= _currentPage) {
+                  newIndex = (_currentPage - 1).clamp(0, newList.isEmpty ? 0 : newList.length - 1);
+                }
+                
+                setState(() {
+                  _currentPage = newIndex;
+                });
+
+                if (_pageController.hasClients) {
+                  _pageController.jumpToPage(_currentPage);
+                }
               }
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('${char.name}を削除しました')),
-              );
             },
             child: const Text('削除', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
           ),
