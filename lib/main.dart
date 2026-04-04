@@ -33,6 +33,7 @@ void main() async {
   await Hive.openBox<Mutter>('mutterBox');
   await Hive.openBox<ChatMessage>('chatBox');
   await Hive.openBox<Character>('settingsBox');
+  await Hive.openBox<Character>('customCharactersBox'); // カスタムキャラ用
   await Hive.openBox('appSettingsBox'); // 追加: テーマや通知設定用
   await Hive.openBox<DailySummary>('summaryBox');
 

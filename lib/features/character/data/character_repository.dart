@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../domain/character.dart';
@@ -55,39 +56,66 @@ class CharacterRepository extends _$CharacterRepository {
     state = char;
   }
 
-  /// カスタムキャラクターを更新する
+  /// カスタムキャラクターを更新/追加する
   void updateCustomCharacter(Character customChar) {
     final box = Hive.box<Character>('settingsBox');
-    box.put('custom', customChar);
+    final customBox = Hive.box<Character>('customCharactersBox');
     
-    // もし今カスタムを使ってたなら、stateも更新
-    if (state.id == customChar.id || state.type == 'custom') {
+    // IDをキーにして保存
+    customBox.put(customChar.id, customChar);
+    
+    // もし今このキャラを使っているなら、サーバーのactive状態も更新
+    if (state.id == customChar.id) {
       state = customChar;
       box.put('active', customChar);
-    } else {
-      // 状態を強制的に再通知してリストの更新を知らせる
-      ref.invalidateSelf();
     }
+    
+    // 状態の変化を通知
+    ref.invalidateSelf();
+  }
+
+  /// キャラクターを削除する
+  void deleteCharacter(String id) {
+    final customBox = Hive.box<Character>('customCharactersBox');
+    final char = customBox.get(id);
+    if (char != null && char.iconPath != null) {
+      try {
+        final file = File(char.iconPath!);
+        if (file.existsSync()) {
+          file.deleteSync();
+        }
+      } catch (e) {
+        // ファイルの削除ミスは無視
+      }
+    }
+    customBox.delete(id);
+
+    // もし削除したキャラが現在アクティブなら、デフォルト（プリセット1）に切り替える
+    if (state.id == id) {
+      switchCharacter(presets.first);
+    }
+
+    ref.invalidateSelf();
   }
 
   /// キャラクターのアイコンを更新する
   void updateCharacterIcon(String localPath) {
-    // iconPathに保存し、元のimageAssetPathはそのまま残す
     state = state.copyWith(iconPath: localPath);
     final box = Hive.box<Character>('settingsBox');
     box.put('active', state);
 
-    // もしカスタムキャラなら 'custom' も更新しておく
+    // もしカスタムキャラなら customCharactersBox も更新しておく
     if (state.type == 'custom') {
-      box.put('custom', state);
+      final customBox = Hive.box<Character>('customCharactersBox');
+      customBox.put(state.id, state);
     }
   }
 
   /// 全ての選択可能なリストを取得する
   List<Character> getAllSelectable() {
-    final box = Hive.box<Character>('settingsBox');
-    final custom = box.get('custom');
-    return [...presets, if (custom != null) custom];
+    final customBox = Hive.box<Character>('customCharactersBox');
+    final customs = customBox.values.toList();
+    return [...presets, ...customs];
   }
 }
 

@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
+import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/features/character/presentation/character_form_page.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -171,15 +173,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
-                                    // ダミー画像
-                                    Container(color: Colors.grey[350]),
-                                    Image.asset(
-                                      'assets/oneesann.png',
-                                      fit: BoxFit.cover,
-                                      alignment: Alignment.topCenter,
-                                      errorBuilder: (context, error, stackTrace) =>
-                                          const Center(child: Icon(Icons.person, size: 80, color: Colors.white)),
-                                    ),
+                                    // 画像表示
+                                    _buildCharacterImage(char, isDark),
                                     Container(
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
@@ -192,6 +187,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                         ),
                                       ),
                                     ),
+                                    if (char.type == 'custom')
+                                      Positioned(
+                                        top: 12,
+                                        right: 12,
+                                        child: GestureDetector(
+                                          onTap: () => _confirmDeleteCharacter(context, ref, char),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withOpacity(0.5),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(Icons.delete, color: Colors.white, size: 20),
+                                          ),
+                                        ),
+                                      ),
                                     Positioned(
                                       bottom: 20,
                                       left: 20,
@@ -351,6 +362,55 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SizedBox(height: 60),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCharacterImage(Character char, bool isDark) {
+    if (char.iconPath != null && File(char.iconPath!).existsSync()) {
+      return Image.file(
+        File(char.iconPath!),
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (context, error, stackTrace) =>
+            const Center(child: Icon(Icons.person, size: 80, color: Colors.white)),
+      );
+    } else if (char.imageAssetPath != null) {
+      return Image.asset(
+        char.imageAssetPath!,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (context, error, stackTrace) =>
+            const Center(child: Icon(Icons.person, size: 80, color: Colors.white)),
+      );
+    } else {
+      return Container(color: Colors.grey[350]);
+    }
+  }
+
+  void _confirmDeleteCharacter(BuildContext context, WidgetRef ref, Character char) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('キャラクターを削除'),
+        content: Text('${char.name}を削除してよろしいですか？この操作は取り消せません。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () {
+              ref.read(characterRepositoryProvider.notifier).deleteCharacter(char.id);
+              Navigator.pop(context);
+              // ページインデックスを調整（全件削除された場合なども考慮）
+              setState(() {
+                if (_currentPage > 0) _currentPage--;
+              });
+            },
+            child: const Text('削除', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }
