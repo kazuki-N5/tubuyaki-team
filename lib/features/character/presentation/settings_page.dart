@@ -128,6 +128,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             SizedBox(
               height: 480,
               child: PageView.builder(
+                key: ValueKey('char_page_view_${allChars.length}'), // リストの長さが変わったら再構築を強制
                 controller: _pageController,
                 itemCount: allChars.length,
                 onPageChanged: (index) => setState(() => _currentPage = index),
@@ -401,12 +402,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           TextButton(
             onPressed: () {
-              ref.read(characterRepositoryProvider.notifier).deleteCharacter(char.id);
+              final idToDelete = char.id;
+              final wasLast = _currentPage == allChars.length - 1;
+              final isOnlyOne = allChars.length == 1;
+
+              ref.read(characterRepositoryProvider.notifier).deleteCharacter(idToDelete);
               Navigator.pop(context);
-              // ページインデックスを調整（全件削除された場合なども考慮）
-              setState(() {
-                if (_currentPage > 0) _currentPage--;
-              });
+
+              // 削除後のページ位置調整
+              if (isOnlyOne) {
+                setState(() => _currentPage = 0);
+              } else if (wasLast && _currentPage > 0) {
+                _pageController.animateToPage(
+                  _currentPage - 1,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                );
+              } else {
+                // 最後以外を削除した場合は、その場で留まり
+                // 次の要素がそのままスライドしてくる形になる
+                // PageViewのkeyにより強制的に再描画される
+              }
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('${char.name}を削除しました')),
+              );
             },
             child: const Text('削除', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
           ),
