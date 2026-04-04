@@ -402,9 +402,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           TextButton(
             onPressed: () {
+              final characters = ref.read(characterListProvider);
               final idToDelete = char.id;
-              final wasLast = _currentPage == allChars.length - 1;
-              final isOnlyOne = allChars.length == 1;
+              final wasLast = _currentPage == characters.length - 1;
+              final isOnlyOne = characters.length == 1;
 
               ref.read(characterRepositoryProvider.notifier).deleteCharacter(idToDelete);
               Navigator.pop(context);
