@@ -50,8 +50,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
+        // reverse: true の場合、0が一番下
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          0,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         );
@@ -97,12 +98,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                         Colors.white.withOpacity(0.01),
                         Colors.white,
                       ],
-                      stops: const [0.0, 0.4, 0.6], // 0.4(40%)あたりから徐々に不透明に
+                      // 少し下から不透明にする（ユーザー要望により調整）
+                      stops: const [0.0, 0.45, 0.65], 
                     ).createShader(bounds);
                   },
                   blendMode: BlendMode.dstIn,
                   child: ListView.builder(
                     controller: _scrollController,
+                    reverse: true, // メッセージを下の入力欄側から並べる（LINE/iMessage形式）
                     padding: const EdgeInsets.only(
                       left: 16,
                       right: 16,
@@ -111,8 +114,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     ),
                     itemCount: chatHistory.length + (isLoading ? 1 : 0),
                     itemBuilder: (context, index) {
-                      // 入力中インジケータ
-                      if (index == chatHistory.length) {
+                      // reverse: true なので、index 0 が一番下に表示される
+                      
+                      // AIが考え中かどうかのインジケータ
+                      if (isLoading && index == 0) {
                         return Align(
                           alignment: Alignment.centerLeft,
                           child: Container(
@@ -134,8 +139,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                         );
                       }
 
-                      final message = chatHistory[index];
+                      // メッセージのインデックス計算 (reverse: true のため逆順にアクセス)
+                      final messageIndex = isLoading ? index - 1 : index;
+                      if (messageIndex < 0 || messageIndex >= chatHistory.length) {
+                        return const SizedBox.shrink();
+                      }
+
+                      // 履歴を逆順に取得（リストの最後＝最新が一番下に来るように）
+                      final message = chatHistory[chatHistory.length - 1 - messageIndex];
                       final isUser = message.isFromUser;
+                      
                       return Align(
                         alignment: isUser
                             ? Alignment.centerRight
@@ -189,13 +202,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
               // 下部の入力欄
               Padding(
-                // キーボードの高さから、背後にあるナビゲーションバーの高さを引いて調整する
+                // キーボード表示時はその高さ分パディング、それ以外は0
                 padding: EdgeInsets.only(
-                  bottom:
-                      (MediaQuery.of(context).viewInsets.bottom -
-                              (kBottomNavigationBarHeight +
-                                  MediaQuery.of(context).viewPadding.bottom))
-                          .clamp(0.0, double.infinity),
+                  bottom: MediaQuery.of(context).viewInsets.bottom,
                 ),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

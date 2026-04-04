@@ -24,13 +24,15 @@ class CharacterAdapter extends TypeAdapter<_$CharacterImpl> {
       type: fields[4] as String,
       imageAssetPath: fields[5] as String?,
       iconPath: fields[6] as String?,
+      relationship: fields[7] as String?,
+      tags: (fields[8] as List?)?.cast<String>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, _$CharacterImpl obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -44,7 +46,11 @@ class CharacterAdapter extends TypeAdapter<_$CharacterImpl> {
       ..writeByte(5)
       ..write(obj.imageAssetPath)
       ..writeByte(6)
-      ..write(obj.iconPath);
+      ..write(obj.iconPath)
+      ..writeByte(7)
+      ..write(obj.relationship)
+      ..writeByte(8)
+      ..write(obj.tags);
   }
 
   @override
@@ -71,6 +77,8 @@ _$CharacterImpl _$$CharacterImplFromJson(Map<String, dynamic> json) =>
       type: json['type'] as String,
       imageAssetPath: json['imageAssetPath'] as String?,
       iconPath: json['iconPath'] as String?,
+      relationship: json['relationship'] as String?,
+      tags: (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList(),
     );
 
 Map<String, dynamic> _$$CharacterImplToJson(_$CharacterImpl instance) =>
@@ -82,4 +90,6 @@ Map<String, dynamic> _$$CharacterImplToJson(_$CharacterImpl instance) =>
       'type': instance.type,
       'imageAssetPath': instance.imageAssetPath,
       'iconPath': instance.iconPath,
+      'relationship': instance.relationship,
+      'tags': instance.tags,
     };

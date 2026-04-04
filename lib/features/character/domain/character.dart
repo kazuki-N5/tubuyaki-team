@@ -15,6 +15,8 @@ class Character with _$Character {
     @HiveField(4) required String type, // sister, friend, logical, custom
     @HiveField(5) String? imageAssetPath,
     @HiveField(6) String? iconPath,
+    @HiveField(7) String? relationship,
+    @HiveField(8) List<String>? tags,
   }) = _Character;
 
   factory Character.fromJson(Map<String, dynamic> json) => _$CharacterFromJson(json);

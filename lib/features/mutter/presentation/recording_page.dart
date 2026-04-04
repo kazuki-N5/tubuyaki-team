@@ -70,6 +70,7 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを変えない
       appBar: AppBar(
         title: const Text(
           'タイムライン',
@@ -210,7 +211,12 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
 
             // 入力エリア
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: EdgeInsets.only(
+                left: 16.0,
+                right: 16.0,
+                top: 16.0,
+                bottom: 16.0 + MediaQuery.of(context).viewInsets.bottom,
+              ),
               child: Row(
                 children: [
                   Expanded(

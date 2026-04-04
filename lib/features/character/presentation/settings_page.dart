@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
-import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/features/character/presentation/character_form_page.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -254,34 +253,27 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
             
             // オリジナルキャラ作成導線
-            if (!allChars.any((c) => c.type == 'custom'))
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                child: ListTile(
-                  tileColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  leading: Icon(Icons.add_circle, color: isDark ? Colors.white : Colors.black),
-                  title: const Text('オリジナルキャラを作る', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (context) => const CharacterFormPage()),
-                    );
-                  },
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: ListTile(
+                tileColor: Colors.transparent, // 背景を透明に
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1),
+                    width: 1.5,
+                  ),
                 ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                child: ListTile(
-                  tileColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  leading: Icon(Icons.edit, color: isDark ? Colors.white : Colors.black),
-                  title: Text(allChars.firstWhere((c) => c.type == 'custom').name + ' の編集'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showEditDialog(context, ref, allChars.firstWhere((c) => c.type == 'custom')),
-                ),
+                leading: Icon(Icons.add_circle, color: isDark ? Colors.white : Colors.black),
+                title: const Text('オリジナルキャラを作る', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const CharacterFormPage()),
+                  );
+                },
               ),
+            ),
 
             // 4. アプリ設定セクション
             _buildSectionTitle('アプリ設定', isDark),
@@ -381,10 +373,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.7),
+        color: Colors.transparent, // 背景を透明に
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.3),
+          // 白（または黒）の薄い枠線
+          color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1),
+          width: 1.5,
         ),
       ),
       child: ClipRRect(
@@ -435,63 +429,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showEditDialog(BuildContext context, WidgetRef ref, Character? existing) {
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final personalityController = TextEditingController(text: existing?.personality ?? '');
-    final toneController = TextEditingController(text: existing?.tone ?? '');
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('オリジナルキャラ設定', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: '名前', hintText: '例: めるめる'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: personalityController,
-                maxLines: 2,
-                decoration: const InputDecoration(labelText: '性格', hintText: '例: 甘えん坊でちょっとドジ'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: toneController,
-                maxLines: 2,
-                decoration: const InputDecoration(labelText: '口調', hintText: '例: 〜だよぉ、〜なのです！'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('キャンセル')),
-          ElevatedButton(
-            onPressed: () {
-              final newChar = Character(
-                id: existing?.id ?? 'custom_user',
-                name: nameController.text.isEmpty ? 'カスタム' : nameController.text,
-                personality: personalityController.text.isEmpty ? 'あなたのオリジナルパートナー' : personalityController.text,
-                tone: toneController.text.isEmpty ? '標準的' : toneController.text,
-                type: 'custom',
-              );
-              ref.read(characterRepositoryProvider.notifier).updateCustomCharacter(newChar);
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-              foregroundColor: Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.white,
-            ),
-            child: const Text('保存'),
-          ),
-        ],
       ),
     );
   }

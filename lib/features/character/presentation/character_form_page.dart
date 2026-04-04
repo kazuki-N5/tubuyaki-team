@@ -1,21 +1,31 @@
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:tubuyaki/core/presentation/widgets/animated_background.dart';
+import 'package:tubuyaki/core/services/ai_service.dart';
+import 'package:tubuyaki/features/character/data/character_repository.dart';
+import 'package:tubuyaki/features/character/domain/character.dart';
 
-class CharacterFormPage extends StatefulWidget {
+class CharacterFormPage extends ConsumerStatefulWidget {
   const CharacterFormPage({super.key});
 
   @override
-  State<CharacterFormPage> createState() => _CharacterFormPageState();
+  ConsumerState<CharacterFormPage> createState() => _CharacterFormPageState();
 }
 
-class _CharacterFormPageState extends State<CharacterFormPage> {
+class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   // Controllers for the main form
   final _nameController = TextEditingController();
   final _freeDescriptionController = TextEditingController();
   final _testChatController = TextEditingController();
 
   // Controllers for image generation
-  final _promptController = TextEditingController();
   final _additionalController = TextEditingController();
 
   String _selectedRelationship = '友達';
@@ -23,9 +33,14 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
   final List<String> _selectedPersonalityTags = [];
   final List<Map<String, String>> _testMessages = [];
 
-  String? _finalImagePath; // The image shown in the main UI
-  String? _tempPreviewPath; // The image shown in the popup
+  String? _finalImagePath; // local path
+  String? _finalImageAssetPath; // asset path (for generation simulation)
+  String? _tempPreviewPath; 
+  String? _selectedSourceImage; 
+  bool _isLocalFile = false; // Whether _finalImagePath is local or asset
+  bool _isLoadingChat = false;
 
+  final List<String> _selectedReferenceFeatures = [];
   bool _isPopupVisible = false;
   bool _isGenerating = false;
   bool _hasGeneratedTemp = false;
@@ -58,6 +73,16 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
     '天然',
   ];
 
+  void _onToggleTag(String tag) {
+    setState(() {
+      if (_selectedPersonalityTags.contains(tag)) {
+        _selectedPersonalityTags.remove(tag);
+      } else {
+        _selectedPersonalityTags.add(tag);
+      }
+    });
+  }
+
   void _onGeneratePressed() {
     setState(() {
       _isPopupVisible = true;
@@ -71,6 +96,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
       _isGenerating = true;
     });
 
+    // TODO: ここで実際の画像生成APIを呼び出す
     // 5秒間の模擬生成時間
     await Future.delayed(const Duration(seconds: 5));
 
@@ -78,14 +104,151 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
       setState(() {
         _isGenerating = false;
         _hasGeneratedTemp = true;
-        _tempPreviewPath = 'assets/oneesann.png';
+        // _tempPreviewPath = '...'; // 生成された画像のパスをセットする
       });
+    }
+  }
+
+  void _onDeleteImage() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('画像を削除'),
+        content: const Text('この画像を削除してもよろしいですか？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _finalImagePath = null;
+                _finalImageAssetPath = null;
+                _isLocalFile = false;
+              });
+              Navigator.pop(context);
+            },
+            child: const Text('削除', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _onUploadPressed() async {
+    final picker = ImagePicker();
+    final image = await picker.pickImage(source: ImageSource.gallery);
+    if (image == null) return;
+
+    // クロップ処理を追加
+    final croppedFile = await ImageCropper().cropImage(
+      sourcePath: image.path,
+      aspectRatio: const CropAspectRatio(ratioX: 9, ratioY: 19.5),
+      uiSettings: [
+        AndroidUiSettings(
+            toolbarTitle: 'クロップ',
+            toolbarColor: Colors.black,
+            toolbarWidgetColor: Colors.white,
+            initAspectRatio: CropAspectRatioPreset.original,
+            lockAspectRatio: true),
+        IOSUiSettings(
+          title: 'クロップ',
+          aspectRatioLockEnabled: true,
+        ),
+      ],
+    );
+
+    if (croppedFile == null) return;
+
+    final appDocDir = await getApplicationDocumentsDirectory();
+    final fileName = 'custom_icon_${DateTime.now().millisecondsSinceEpoch}${p.extension(croppedFile.path)}';
+    final localPath = p.join(appDocDir.path, fileName);
+    
+    await File(croppedFile.path).copy(localPath);
+
+    setState(() {
+      _finalImagePath = localPath;
+      _isLocalFile = true;
+    });
+  }
+
+  void _onRegisterCharacter() {
+    final char = Character(
+      id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+      name: _nameController.text.isEmpty ? 'カスタムパートナー' : _nameController.text,
+      tone: _selectedTone,
+      personality: _freeDescriptionController.text,
+      type: 'custom',
+      imageAssetPath: _isLocalFile ? null : _finalImageAssetPath,
+      iconPath: _isLocalFile ? _finalImagePath : null,
+      relationship: _selectedRelationship,
+      tags: _selectedPersonalityTags,
+    );
+
+    ref.read(characterRepositoryProvider.notifier).updateCustomCharacter(char);
+    ref.read(characterRepositoryProvider.notifier).switchCharacter(char);
+    
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  void _sendMessage() async {
+    final text = _testChatController.text;
+    if (text.isEmpty || _isLoadingChat) return;
+
+    setState(() {
+      _testMessages.add({'role': 'user', 'content': text});
+      _testChatController.clear();
+      _isLoadingChat = true;
+    });
+
+    final name = _nameController.text.isEmpty ? 'パートナー' : _nameController.text;
+    final rel = _selectedRelationship;
+    final tags = _selectedPersonalityTags.join(', ');
+    final tone = _selectedTone;
+    final free = _freeDescriptionController.text;
+
+    final systemPrompt = '''
+あなたはユーザーのAIパートナー「$name」として振る舞ってください。
+以下の詳細設定を守り、AIらしくない、人間味のある、1〜3行程度の短い返答をしてください。
+また、ユーザーのことを「パートナー」や「あなた」などの適切な二人称、または名前で呼んでください。
+
+【設定】
+関係性: $rel
+性格タグ: $tags
+口調プリセット: $tone
+自由記述: $free
+''';
+
+    try {
+      final model = ref.read(aIServiceProvider);
+      final response = await model.generateContent([
+        Content.text('$systemPrompt\n\nユーザーメッセージ: $text')
+      ]);
+      
+      final aiMsg = response.text ?? 'ごめん、ちょっと考えがまとまらなくなっちゃった。';
+
+      if (mounted) {
+        setState(() {
+          _testMessages.add({'role': 'ai', 'content': aiMsg});
+          _isLoadingChat = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _testMessages.add({'role': 'ai', 'content': '（エラー：通信環境かAPIキーを確認してください）'});
+          _isLoadingChat = false;
+        });
+      }
     }
   }
 
   void _onUseThisImage() {
     setState(() {
       _finalImagePath = _tempPreviewPath;
+      _finalImageAssetPath = _tempPreviewPath;
+      _isLocalFile = false;
       _isPopupVisible = false;
     });
   }
@@ -94,29 +257,6 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
     setState(() {
       _hasGeneratedTemp = false;
       _tempPreviewPath = null;
-    });
-  }
-
-  void _onToggleTag(String tag) {
-    setState(() {
-      if (_selectedPersonalityTags.contains(tag)) {
-        _selectedPersonalityTags.remove(tag);
-      } else {
-        _selectedPersonalityTags.add(tag);
-      }
-    });
-  }
-
-  void _sendMessage() {
-    if (_testChatController.text.isEmpty) return;
-    setState(() {
-      _testMessages.add({'role': 'user', 'content': _testChatController.text});
-      _testMessages.add({
-        'role': 'ai',
-        'content':
-            '（${_selectedTone}な口調で）ふふ、そんなふうに思ってくれてるんだね。${_nameController.text}として、精一杯応えるよ。',
-      });
-      _testChatController.clear();
     });
   }
 
@@ -142,31 +282,51 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _buildSectionTitle('現在のアイコン'),
                   // Image & Buttons Row
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Image Placeholder
-                      Container(
-                        height: 240,
-                        width: 160,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.5),
-                          borderRadius: BorderRadius.circular(16),
-                          image: _finalImagePath != null
-                              ? DecorationImage(
-                                  image: AssetImage(_finalImagePath!),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
+                      Stack(
+                        children: [
+                          Container(
+                            height: 240,
+                            width: 160,
+                            decoration: BoxDecoration(
+                              color: Colors.transparent, // 背景を透明に
+                              borderRadius: BorderRadius.circular(16),
+                              image: _finalImagePath != null
+                                  ? (_isLocalFile 
+                                      ? DecorationImage(image: FileImage(File(_finalImagePath!)), fit: BoxFit.cover)
+                                      : DecorationImage(image: AssetImage(_finalImagePath!), fit: BoxFit.cover))
+                                  : null,
+                              border: Border.all(
+                                color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1),
+                                width: 1.5,
+                              ),
                             ),
-                          ],
-                        ),
+                            child: _finalImagePath == null 
+                              ? Center(child: Icon(Icons.face, color: isDark ? Colors.white24 : Colors.black12, size: 48))
+                              : null,
+                          ),
+                          if (_finalImagePath != null)
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: GestureDetector(
+                                onTap: _onDeleteImage,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.5),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.delete, color: Colors.white, size: 18),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(width: 20),
                       // Action Buttons
@@ -182,12 +342,10 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                             ),
                             const SizedBox(height: 16),
                             _buildActionButton(
-                              onPressed: () {
-                                // Upload logic (Placeholder)
-                              },
+                              onPressed: _onUploadPressed,
                               icon: Icons.upload,
                               label: 'アップロード',
-                              color: isDark ? Colors.white24 : Colors.black12,
+                              color: isDark ? Colors.white60 : Colors.black45,
                             ),
                           ],
                         ),
@@ -249,9 +407,12 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.black26 : Colors.white.withOpacity(0.4),
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: (isDark ? Colors.white : Colors.black).withOpacity(0.1)),
+                      border: Border.all(
+                        color: (isDark ? Colors.white : Colors.black).withOpacity(0.15),
+                        width: 1.5,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,8 +439,12 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                           height: 200,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.6),
+                            color: Colors.transparent, // ここも透明に
                             borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: (isDark ? Colors.white : Colors.black).withOpacity(0.1),
+                              width: 1.0,
+                            ),
                           ),
                           child: ListView.builder(
                             itemCount: _testMessages.length,
@@ -300,9 +465,12 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isUser
-                                        ? (isDark ? Colors.white24 : Colors.black12)
-                                        : Colors.white,
+                                        ? (isDark ? Colors.white.withOpacity(0.1) : Colors.black.withOpacity(0.05))
+                                        : Colors.transparent,
                                     borderRadius: BorderRadius.circular(12),
+                                    border: isUser 
+                                        ? null 
+                                        : Border.all(color: (isDark ? Colors.white : Colors.black).withOpacity(0.15)),
                                   ),
                                   child: Text(msg['content']!),
                                 ),
@@ -336,11 +504,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(
-                          context,
-                        ).popUntil((route) => route.isFirst);
-                      },
+                      onPressed: _onRegisterCharacter,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark ? Colors.white : Colors.black,
                         foregroundColor: isDark ? Colors.black : Colors.white,
@@ -372,23 +536,31 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
               left: 0,
               right: 0,
               bottom: _isPopupVisible ? 0 : -size.height * 0.7,
-              child: Container(
-                height: size.height * 0.7,
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(32),
-                    topRight: Radius.circular(32),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 20,
-                      spreadRadius: 5,
-                    ),
-                  ],
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(32),
+                  topRight: Radius.circular(32),
                 ),
-                child: _buildPopupContent(size),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                  child: Container(
+                    height: size.height * 0.7,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.black.withOpacity(0.7) : Colors.white.withOpacity(0.7),
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(32),
+                        topRight: Radius.circular(32),
+                      ),
+                      border: Border(
+                        top: BorderSide(
+                          color: isDark ? Colors.white.withOpacity(0.2) : Colors.black.withOpacity(0.1),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    child: _buildPopupContent(size),
+                  ),
+                ),
               ),
             ),
           ],
@@ -399,6 +571,7 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
 
   Widget _buildPopupContent(Size size) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     if (_isGenerating) {
       return Center(
         child: Column(
@@ -472,18 +645,18 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      children: [
+        // Header with Close Button
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 16, 0),
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'AIで理想の姿を生成',
                 style: TextStyle(
-                  fontSize: 22, 
+                  fontSize: 20, 
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : Colors.black,
                 ),
@@ -494,38 +667,164 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          _buildSectionTitle('どんな見た目にする？'),
-          _buildTextField(
-            _promptController,
-            '例: 落ち着いた雰囲気の読書好きの少女...',
-            maxLines: 2,
-          ),
-          const SizedBox(height: 24),
-          _buildSectionTitle('追加の指示'),
+        ),
+        
+        Expanded(
+          child: _buildGenerateTabContent(isDark),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGenerateTabContent(bool isDark) {
+    final referenceOptions = ['髪型', '顔', 'カラー', '構図', '服装'];
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionTitle('素材にする写真（任意）'),
+          _buildSingleImagePicker(isDark),
+          if (_selectedSourceImage != null) ...[
+            const SizedBox(height: 28),
+            _buildSectionTitle('どの要素を参考にしますか？'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: referenceOptions.map((opt) {
+                final isSelected = _selectedReferenceFeatures.contains(opt);
+                return FilterChip(
+                  label: Text(opt),
+                  selected: isSelected,
+                  onSelected: (val) {
+                    setState(() {
+                      if (val) {
+                        _selectedReferenceFeatures.add(opt);
+                      } else {
+                        _selectedReferenceFeatures.remove(opt);
+                      }
+                    });
+                  },
+                  backgroundColor: Colors.transparent,
+                  selectedColor: isDark ? Colors.white.withOpacity(0.2) : Colors.black.withOpacity(0.1),
+                  checkmarkColor: isDark ? Colors.white : Colors.black,
+                  showCheckmark: true,
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                      color: isSelected 
+                        ? (isDark ? Colors.white : Colors.black)
+                        : (isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1)),
+                      width: isSelected ? 1.5 : 1.0,
+                    ),
+                  ),
+                  labelStyle: TextStyle(
+                    color: isSelected 
+                      ? (isDark ? Colors.white : Colors.black)
+                      : (isDark ? Colors.white70 : Colors.black87),
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+          const SizedBox(height: 28),
+          _buildSectionTitle('独自のこだわりがあれば入力'),
           _buildTextField(
             _additionalController,
-            '例: 背景は夕暮れ、メガネを掛けている',
-            maxLines: 1,
+            '例: 目を少し大きく、微笑んでいる表情に...',
+            maxLines: 2,
           ),
-          const SizedBox(height: 40),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _onStartGeneration,
-              icon: const Icon(Icons.brush),
-              label: const Text('画像を生成する', style: TextStyle(fontSize: 18)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isDark ? Colors.white : Colors.black,
-                foregroundColor: isDark ? Colors.black : Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
+          const SizedBox(height: 32),
+          _buildStartGenerationButton(isDark),
         ],
+      ),
+    );
+  }
+
+
+  Widget _buildSingleImagePicker(bool isDark) {
+    return GestureDetector(
+      onTap: () {
+        // UI模擬用に、タップされたら適当なパスを入れる
+        setState(() {
+          _selectedSourceImage = 'assets/oneesann.png';
+        });
+      },
+      child: Container(
+        height: 120,
+        width: 120,
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1),
+            width: 1.5,
+          ),
+          image: _selectedSourceImage != null
+            ? DecorationImage(
+                image: AssetImage(_selectedSourceImage!),
+                fit: BoxFit.cover,
+              )
+            : null,
+        ),
+        child: _selectedSourceImage == null
+          ? Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.add_a_photo_outlined,
+                  color: isDark ? Colors.white38 : Colors.black38,
+                  size: 32,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '写真を添付',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white.withOpacity(0.4) : Colors.black.withOpacity(0.4),
+                  ),
+                ),
+              ],
+            )
+          : Stack(
+              children: [
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.edit, color: Colors.white, size: 14),
+                  ),
+                ),
+              ],
+            ),
+      ),
+    );
+  }
+
+  Widget _buildStartGenerationButton(bool isDark) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: _onStartGeneration,
+        icon: const Icon(Icons.brush, size: 18),
+        label: const Text('画像を生成する', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isDark ? Colors.white : Colors.black,
+          foregroundColor: isDark ? Colors.black : Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 18),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 0,
+        ),
       ),
     );
   }
@@ -550,7 +849,8 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          elevation: 2,
+          elevation: 0,
+          side: isDark ? null : BorderSide(color: Colors.black.withOpacity(0.1)),
         ),
       ),
     );
@@ -563,9 +863,9 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 16,
+          fontSize: 14,
           fontWeight: FontWeight.bold,
-          color: isDark ? Colors.white70 : Colors.black,
+          color: isDark ? Colors.white60 : Colors.black87,
         ),
       ),
     );
@@ -583,16 +883,29 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
       style: TextStyle(color: isDark ? Colors.white : Colors.black),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38),
+        hintStyle: TextStyle(
+          color: isDark ? Colors.white.withOpacity(0.3) : Colors.black.withOpacity(0.3),
+          fontSize: 14,
+        ),
         filled: true,
-        fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.7),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+        fillColor: Colors.transparent,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1),
+            width: 1.5,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white : Colors.black,
+            width: 2.0,
+          ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 12,
+          vertical: 14,
         ),
       ),
     );
@@ -607,8 +920,12 @@ class _CharacterFormPageState extends State<CharacterFormPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.7),
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1),
+          width: 1.5,
+        ),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(

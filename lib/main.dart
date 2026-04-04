@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -15,9 +16,11 @@ import 'features/summary/presentation/summary_page.dart';
 import 'features/character/presentation/settings_page.dart';
 import 'features/history/presentation/history_page.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
+import 'package:tubuyaki/core/presentation/widgets/admob_banner_ad.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await MobileAds.instance.initialize();
   await Hive.initFlutter();
 
   // アダプターの登録
@@ -100,6 +103,8 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final showBottomBar = MediaQuery.of(context).viewInsets.bottom == 0;
+
     return Scaffold(
       resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを固定（背景の伸縮を防止）
       body: Container(
@@ -132,24 +137,30 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          _pageController.jumpToPage(index);
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: '履歴'),
-          BottomNavigationBarItem(icon: Icon(Icons.edit_note), label: '記録'),
-          BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: '対話'),
-          BottomNavigationBarItem(icon: Icon(Icons.nightlight_round), label: 'まとめ'),
-          BottomNavigationBarItem(icon: Icon(Icons.settings), label: '設定'),
+      bottomNavigationBar: showBottomBar ? Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AdMobBannerAd(),
+          BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) {
+              _pageController.jumpToPage(index);
+            },
+            items: const [
+              BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: '履歴'),
+              BottomNavigationBarItem(icon: Icon(Icons.edit_note), label: '記録'),
+              BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: '対話'),
+              BottomNavigationBarItem(icon: Icon(Icons.nightlight_round), label: 'まとめ'),
+              BottomNavigationBarItem(icon: Icon(Icons.settings), label: '設定'),
+            ],
+            selectedItemColor: isDark ? Colors.white : Colors.black,
+            unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
+            backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+            elevation: 0,
+            type: BottomNavigationBarType.fixed,
+          ),
         ],
-        selectedItemColor: isDark ? Colors.white : Colors.black,
-        unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
-        backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
-        elevation: 0,
-        type: BottomNavigationBarType.fixed,
-      ),
+      ) : null,
     );
   }
 }
