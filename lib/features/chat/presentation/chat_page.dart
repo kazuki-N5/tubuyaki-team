@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tubuyaki/features/character/domain/character.dart';
+import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/chat/data/chat_repository.dart';
 import 'package:tubuyaki/features/chat/application/chat_service.dart';
 
@@ -60,10 +63,58 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     });
   }
 
+  Widget _buildBackgroundImage(Character character) {
+    // 1. まずは「元画像」があるかチェック (背景には元画像を表示したい)
+    final path = character.imageAssetPath;
+    if (path != null && path.isNotEmpty) {
+      if (path.startsWith('assets/')) {
+        return Image.asset(
+          path,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _errorBackground(),
+        );
+      } else {
+        final file = File(path);
+        if (file.existsSync()) {
+          return Image.file(
+            file,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _errorBackground(),
+          );
+        }
+      }
+    }
+
+    // 2. 元画像がない、またはファイルが存在しない場合は「アイコン用画像」をチェック
+    final iconPath = character.iconPath;
+    if (iconPath != null && iconPath.isNotEmpty) {
+      final file = File(iconPath);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _errorBackground(),
+        );
+      }
+    }
+
+    return _errorBackground();
+  }
+
+  Widget _errorBackground() {
+    return Container(
+      color: Colors.black,
+      child: const Center(
+        child: Icon(Icons.person, size: 80, color: Colors.white24),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final chatHistory = ref.watch(chatRepositoryProvider);
     final isLoading = ref.watch(chatServiceProvider);
+    final activeChar = ref.watch(characterRepositoryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -83,120 +134,104 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         children: [
           // 背景画像 (resizeToAvoidBottomInset: false によりリサイズされない)
           Positioned.fill(
-            child: Image.asset('assets/oneesann.png', fit: BoxFit.cover),
+            child: _buildBackgroundImage(activeChar),
           ),
           Column(
             children: [
               Expanded(
-                child: ShaderMask(
-                  shaderCallback: (Rect bounds) {
-                    return LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.white.withOpacity(0.01),
-                        Colors.white,
-                      ],
-                      // 少し下から不透明にする（ユーザー要望により調整）
-                      stops: const [0.0, 0.45, 0.65], 
-                    ).createShader(bounds);
-                  },
-                  blendMode: BlendMode.dstIn,
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    reverse: true, // メッセージを下の入力欄側から並べる（LINE/iMessage形式）
-                    padding: const EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      top: 120,
-                      bottom: 16,
-                    ),
-                    itemCount: chatHistory.length + (isLoading ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      // reverse: true なので、index 0 が一番下に表示される
-                      
-                      // AIが考え中かどうかのインジケータ
-                      if (isLoading && index == 0) {
-                        return Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.only(
-                              left: 12.0,
-                              bottom: 16,
-                            ),
-                            child: Text(
-                              'AIが考え中...',
-                              style: TextStyle(
-                                color: isDark
-                                    ? Colors.white38
-                                    : Colors.grey.shade600,
-                                fontSize: 11,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-
-                      // メッセージのインデックス計算 (reverse: true のため逆順にアクセス)
-                      final messageIndex = isLoading ? index - 1 : index;
-                      if (messageIndex < 0 || messageIndex >= chatHistory.length) {
-                        return const SizedBox.shrink();
-                      }
-
-                      // 履歴を逆順に取得（リストの最後＝最新が一番下に来るように）
-                      final message = chatHistory[chatHistory.length - 1 - messageIndex];
-                      final isUser = message.isFromUser;
-                      
+                child: ListView.builder(
+                  controller: _scrollController,
+                  reverse: true, // メッセージを下の入力欄側から並べる（LINE/iMessage形式）
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 120,
+                    bottom: 16,
+                  ),
+                  itemCount: chatHistory.length + (isLoading ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    // reverse: true なので、index 0 が一番下に表示される
+                    
+                    // AIが考え中かどうかのインジケータ
+                    if (isLoading && index == 0) {
                       return Align(
-                        alignment: isUser
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
+                        alignment: Alignment.centerLeft,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.75,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isUser
-                                ? (isDark ? Colors.white : Colors.black)
-                                : (isDark
-                                      ? const Color(0xFF1E1E1E).withOpacity(0.8)
-                                      : Colors.white.withOpacity(0.9)),
-                            borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(16),
-                              topRight: const Radius.circular(16),
-                              bottomLeft: Radius.circular(isUser ? 16 : 4),
-                              bottomRight: Radius.circular(isUser ? 4 : 16),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(isDark ? 10 : 5),
-                                blurRadius: 5,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                          padding: const EdgeInsets.only(
+                            left: 12.0,
+                            bottom: 16,
                           ),
                           child: Text(
-                            message.text,
+                            'AIが考え中...',
                             style: TextStyle(
-                              color: isUser
-                                  ? (isDark ? Colors.black : Colors.white)
-                                  : (isDark
-                                        ? Colors.white.withOpacity(0.9)
-                                        : Colors.black87),
-                              fontSize: 14,
+                              color: isDark
+                                  ? Colors.white38
+                                  : Colors.grey.shade600,
+                              fontSize: 11,
+                              fontStyle: FontStyle.italic,
                             ),
                           ),
                         ),
                       );
-                    },
-                  ),
+                    }
+
+                    // メッセージのインデックス計算 (reverse: true のため逆順にアクセス)
+                    final messageIndex = isLoading ? index - 1 : index;
+                    if (messageIndex < 0 || messageIndex >= chatHistory.length) {
+                      return const SizedBox.shrink();
+                    }
+
+                    // 履歴を逆順に取得（リストの最後＝最新が一番下に来るように）
+                    final message = chatHistory[chatHistory.length - 1 - messageIndex];
+                    final isUser = message.isFromUser;
+                    
+                    return Align(
+                      alignment: isUser
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.75,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isUser
+                              ? (isDark ? Colors.white : Colors.black)
+                              : (isDark
+                                    ? const Color(0xFF1E1E1E).withOpacity(0.8)
+                                    : Colors.white.withOpacity(0.9)),
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(isUser ? 16 : 4),
+                            bottomRight: Radius.circular(isUser ? 4 : 16),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(isDark ? 10 : 5),
+                              blurRadius: 5,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          message.text,
+                          style: TextStyle(
+                            color: isUser
+                                ? (isDark ? Colors.black : Colors.white)
+                                : (isDark
+                                      ? Colors.white.withOpacity(0.9)
+                                      : Colors.black87),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
 

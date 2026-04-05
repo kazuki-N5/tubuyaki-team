@@ -1,4 +1,4 @@
-package com.example.tubuyaki
+package com.kazuki.tubuyaki
 
 import io.flutter.embedding.android.FlutterActivity
 

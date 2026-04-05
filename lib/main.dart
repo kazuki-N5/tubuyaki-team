@@ -32,8 +32,7 @@ void main() async {
   // Boxを開く
   await Hive.openBox<Mutter>('mutterBox');
   await Hive.openBox<ChatMessage>('chatBox');
-  await Hive.openBox<Character>('settingsBox');
-  await Hive.openBox<Character>('customCharactersBox'); // カスタムキャラ用
+  await Hive.openBox('settingsBox'); // Character型のみから、Listなど多様な設定を保存できるようにダイナミック型に変更
   await Hive.openBox('appSettingsBox'); // 追加: テーマや通知設定用
   await Hive.openBox<DailySummary>('summaryBox');
 
@@ -109,21 +108,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを固定（背景の伸縮を防止）
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? [
-                    const Color(0xFF121212),
-                    const Color(0xFF1E1E1E),
-                  ]
-                : [
-                    Colors.white,
-                    const Color(0xFFF5F5F5),
-                  ],
-          ),
-        ),
+        color: isDark ? const Color(0xFF121212) : Colors.white,
         child: PageView(
           controller: _pageController,
           onPageChanged: (index) {
@@ -156,7 +141,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
             ],
             selectedItemColor: isDark ? Colors.white : Colors.black,
             unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
-            backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+            backgroundColor: isDark ? Colors.black : Colors.white,
             elevation: 0,
             type: BottomNavigationBarType.fixed,
           ),

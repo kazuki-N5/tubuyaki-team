@@ -22,9 +22,8 @@ class ImageUtils {
       return await Navigator.push<String>(
         context,
         MaterialPageRoute(
-          builder: (context) => ImageCropPage(
-            imageProvider: FileImage(File(image.path)),
-          ),
+          builder: (context) =>
+              ImageCropPage(imageProvider: FileImage(File(image.path))),
         ),
       );
     } catch (e) {
@@ -34,7 +33,10 @@ class ImageUtils {
   }
 
   /// 現在のキャラクター画像をベースに切り抜き画面を開く
-  static Future<String?> cropCurrentCharacter(BuildContext context, Character character) async {
+  static Future<String?> cropCurrentCharacter(
+    BuildContext context,
+    Character character,
+  ) async {
     try {
       final path = character.imageAssetPath;
       debugPrint('ImageUtils: cropCurrentCharacter path: $path');
@@ -52,10 +54,8 @@ class ImageUtils {
       return await Navigator.push<String>(
         context,
         MaterialPageRoute(
-          builder: (context) => ImageCropPage(
-            imageProvider: provider,
-            title: 'アイコンを合わせる',
-          ),
+          builder: (context) =>
+              ImageCropPage(imageProvider: provider, title: 'アイコンを合わせる'),
         ),
       );
     } catch (e) {

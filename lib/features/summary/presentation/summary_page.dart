@@ -31,56 +31,93 @@ class SummaryPage extends ConsumerWidget {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (summary == null)
-              _buildEmptyState(context, ref, isLoading, isDark)
-            else
-              _buildSummaryContent(context, summary, isDark),
-            
-            if (isLoading)
-              const Center(child: Padding(
-                padding: EdgeInsets.all(32.0),
-                child: CircularProgressIndicator(color: Colors.grey),
-              )),
-          ],
-        ),
-      ),
+      body: summary == null
+          ? Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: _buildEmptyState(context, ref, isLoading, isDark),
+              ),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildSummaryContent(context, summary, isDark),
+                  if (isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32.0),
+                        child: CircularProgressIndicator(color: Colors.grey),
+                      ),
+                    ),
+                ],
+              ),
+            ),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, WidgetRef ref, bool isLoading, bool isDark) {
+  Widget _buildEmptyState(
+    BuildContext context,
+    WidgetRef ref,
+    bool isLoading,
+    bool isDark,
+  ) {
+    final now = DateTime.now();
+    final targetHour = 20; // 20:00 (8 PM)
+    final targetTime = DateTime(now.year, now.month, now.day, targetHour);
+    final isAllowed = now.isAfter(targetTime);
+
+    // Calculate hours remaining (rounded up)
+    final diff = targetTime.difference(now);
+    final hoursRemaining = (diff.inMinutes / 60).ceil();
+
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const SizedBox(height: 60),
-        Icon(Icons.mark_email_unread_outlined, size: 80, color: (isDark ? Colors.white : Colors.black).withOpacity(0.2)),
+        Icon(
+          Icons.mark_email_unread_outlined,
+          size: 80,
+          color: (isDark ? Colors.white : Colors.black).withOpacity(0.2),
+        ),
         const SizedBox(height: 24),
         Text('今日一日のつぶやきをまとめませんか？', 
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: isDark ? Colors.white70 : Colors.black54)),
         const SizedBox(height: 32),
-        ElevatedButton.icon(
-          onPressed: isLoading ? null : () async {
-            try {
-              await ref.read(summaryServiceProvider.notifier).generateSummary();
-            } catch (e) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(e.toString())),
-              );
-            }
-          },
-          icon: const Icon(Icons.auto_awesome),
-          label: const Text('まとめを作成する'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: isDark ? Colors.white : Colors.black,
-            foregroundColor: isDark ? Colors.black : Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        Opacity(
+          opacity: (isAllowed && !isLoading) ? 1.0 : 0.4,
+          child: ElevatedButton.icon(
+            onPressed: (isAllowed && !isLoading) ? () async {
+              try {
+                await ref.read(summaryServiceProvider.notifier).generateSummary();
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(e.toString())),
+                );
+              }
+            } : null,
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('まとめを作成する'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isDark ? Colors.white : Colors.black,
+              foregroundColor: isDark ? Colors.black : Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              elevation: (isAllowed && !isLoading) ? 2 : 0,
+            ),
           ),
         ),
+        if (!isAllowed) ...[
+          const SizedBox(height: 12),
+          Text(
+            'あと $hoursRemaining 時間後に押せます',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? Colors.white38 : Colors.black38,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -106,15 +143,11 @@ class SummaryPage extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            color: isDark ? Colors.black : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(isDark ? 20 : 5),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(
+              color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+            ),
           ),
           child: Column(
             children: [
@@ -206,7 +239,7 @@ class SummaryPage extends ConsumerWidget {
                       child: Container(
                         height: 12,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [color.withAlpha(200), color]),
+                          color: color,
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),

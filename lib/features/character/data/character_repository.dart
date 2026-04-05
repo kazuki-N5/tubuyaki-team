@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../domain/character.dart';
@@ -6,123 +5,95 @@ import '../domain/character.dart';
 part 'character_repository.g.dart';
 
 @riverpod
-class CharacterRepository extends _$CharacterRepository {
-  /// 初期プリセットの定義
-  static final List<Character> presets = [
-    const Character(
-      id: 'sis_mizuki',
-      name: 'みずき',
-      tone: 'お姉さん。〜ね、〜よ。優しく包み込む。',
-      personality: '面倒見の良いお姉さんタイプ。聞き上手。',
-      type: 'sister',
-      imageAssetPath: 'assets/oneesann.png',
-    ),
-    const Character(
-      id: 'fri_kouta',
-      name: 'こうた',
-      tone: '友達。〜だよ、〜じゃん？',
-      personality: '明るくフランクな親友。軽いノリ。',
-      type: 'friend',
-      imageAssetPath: 'assets/kodomo.png',
-    ),
-    const Character(
-      id: 'log_rei',
-      name: 'レオ',
-      tone: '論理的。〜です、〜と考えられます。',
-      personality: '冷静沈着で落ち着いた話し相手。分析的。',
-      type: 'logical',
-      imageAssetPath: 'assets/oneesann.png',
-    ),
-  ];
-
+class CustomCharactersNotifier extends _$CustomCharactersNotifier {
   @override
-  Character build() {
-    final box = Hive.box<Character>('settingsBox');
-    
-    // 現在保存されているキャラクター（キー：'active'）を取得
-    final activeChar = box.get('active');
-    if (activeChar != null) {
-      return activeChar;
+  List<Character> build() {
+    return _loadFromHive();
+  }
+
+  List<Character> _loadFromHive() {
+    final box = Hive.box('settingsBox');
+    final dynamic rawList = box.get('customList');
+    if (rawList is List) {
+      return List<Character>.from(rawList);
     }
-
-    // 初回はデフォルトで「お姉さん」
-    return presets.first;
+    return [];
   }
 
-  /// キャラクターを切り替える
-  Future<void> switchCharacter(Character char) async {
-    final box = Hive.box<Character>('settingsBox');
-    await box.put('active', char);
-    state = char;
-  }
-
-  /// カスタムキャラクターを更新/追加する
-  Future<void> updateCustomCharacter(Character customChar) async {
-    final box = Hive.box<Character>('settingsBox');
-    final customBox = Hive.box<Character>('customCharactersBox');
-    
-    // IDをキーにして保存
-    await customBox.put(customChar.id, customChar);
-    
-    // もし今このキャラを使っているなら、サーバーのactive状態も更新
-    if (state.id == customChar.id) {
-      state = customChar;
-      await box.put('active', customChar);
+  Future<void> save(Character character) async {
+    final list = _loadFromHive();
+    final index = list.indexWhere((c) => c.id == character.id);
+    if (index >= 0) {
+      list[index] = character;
+    } else {
+      list.add(character);
     }
-    
-    // 状態の変化を通知
-    ref.invalidateSelf();
+    final box = Hive.box('settingsBox');
+    await box.put('customList', list);
+    state = list; // UIに通知
   }
 
-  /// キャラクターを削除する
-  Future<void> deleteCharacter(String id) async {
-    final customBox = Hive.box<Character>('customCharactersBox');
-    final char = customBox.get(id);
-    if (char != null && char.iconPath != null) {
-      try {
-        final file = File(char.iconPath!);
-        if (file.existsSync()) {
-          await file.delete();
-        }
-      } catch (e) {
-        // ファイルの削除ミスは無視
+  Future<void> delete(String id) async {
+    final list = _loadFromHive();
+    list.removeWhere((c) => c.id == id);
+    final box = Hive.box('settingsBox');
+    await box.put('customList', list);
+    state = list; // UIに通知
+
+    // 現在のアクティブキャラが削除された場合はデフォルトに戻す
+    final activeChar = ref.read(characterRepositoryProvider);
+    if (activeChar.id == id) {
+      ref.read(characterRepositoryProvider.notifier).switchCharacter(Character.presets.first);
+    }
+  }
+
+  Future<void> updateIcon(String id, String iconPath) async {
+    final list = _loadFromHive();
+    final index = list.indexWhere((c) => c.id == id);
+    if (index >= 0) {
+      list[index] = list[index].copyWith(iconPath: iconPath);
+      final box = Hive.box('settingsBox');
+      await box.put('customList', list);
+      state = list; // UIに通知
+
+      // アクティブキャラならそちらも更新
+      final activeChar = ref.read(characterRepositoryProvider);
+      if (activeChar.id == id) {
+        ref.read(characterRepositoryProvider.notifier).switchCharacter(list[index]);
       }
     }
-    await customBox.delete(id);
-
-    // もし削除したキャラが現在アクティブなら、デフォルト（プリセット1）に切り替える
-    if (state.id == id) {
-      switchCharacter(presets.first);
-    }
-
-    ref.invalidateSelf();
-  }
-
-  /// キャラクターのアイコンを更新する
-  Future<void> updateCharacterIcon(String localPath) async {
-    state = state.copyWith(iconPath: localPath);
-    final box = Hive.box<Character>('settingsBox');
-    await box.put('active', state);
-
-    // もしカスタムキャラなら customCharactersBox も更新しておく
-    if (state.type == 'custom') {
-      final customBox = Hive.box<Character>('customCharactersBox');
-      await customBox.put(state.id, state);
-    }
-  }
-
-  /// 全ての選択可能なリストを取得する
-  List<Character> getAllSelectable() {
-    final customBox = Hive.box<Character>('customCharactersBox');
-    final customs = customBox.values.toList();
-    return [...presets, ...customs];
   }
 }
 
-// 選択可能なリストをウォッチするためのプロバイダー
+@riverpod
+class CharacterRepository extends _$CharacterRepository {
+  @override
+  Character build() {
+    final box = Hive.box('settingsBox');
+    final String? activeId = box.get('activeCharacterId');
+    
+    final customList = ref.watch(customCharactersNotifierProvider);
+    final allChars = [...Character.presets, ...customList];
+
+    if (activeId == null) return allChars.first;
+
+    return allChars.firstWhere(
+      (c) => c.id == activeId,
+      orElse: () => allChars.first,
+    );
+  }
+
+  void switchCharacter(Character character) {
+    final box = Hive.box('settingsBox');
+    box.put('activeCharacterId', character.id);
+    state = character;
+  }
+}
+
 @riverpod
 List<Character> characterList(CharacterListRef ref) {
-  // CharacterRepositoryの変化を監視
+  // アクティブキャラの変更とカスタムリストの変更の両方を監視する
   ref.watch(characterRepositoryProvider);
-  return ref.read(characterRepositoryProvider.notifier).getAllSelectable();
+  final customList = ref.watch(customCharactersNotifierProvider);
+  return [...Character.presets, ...customList];
 }

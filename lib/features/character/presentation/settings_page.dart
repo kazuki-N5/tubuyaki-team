@@ -6,6 +6,7 @@ import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/features/character/presentation/character_form_page.dart';
+import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -33,7 +34,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final activeChar = ref.watch(characterRepositoryProvider);
-    final allChars = ref.watch(characterListProvider);
+    final customList = ref.watch(customCharactersNotifierProvider);
+    final allChars = [...Character.presets, ...customList];
     final themeMode = ref.watch(themeModeProvider);
     final notifSettings = ref.watch(notificationSettingsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -65,8 +67,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   subtitle: Text('タップしてログイン', style: TextStyle(fontSize: 13, color: isDark ? Colors.white60 : Colors.black54)),
                   trailing: Icon(Icons.chevron_right, color: isDark ? Colors.white24 : Colors.grey),
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Firebase連携は準備中です')),
+                    Navigator.push(
+                      context,
+                      CupertinoPageRoute(builder: (context) => const LoginPage()),
                     );
                   },
                 ),
@@ -80,14 +83,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark 
-                      ? [const Color(0xFF434343), const Color(0xFF000000)]
-                      : [const Color(0xFFE0E0E0), const Color(0xFFBDBDBD)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: isDark ? Colors.black : Colors.white,
                   borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1),
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.2),
@@ -99,15 +100,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.star, color: Colors.white),
-                        SizedBox(width: 8),
-                        Text('プレミアムプラン', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                        const Icon(Icons.star, color: Colors.white),
+                        const SizedBox(width: 8),
+                        Text('プレミアムプラン', style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold, fontSize: 18)),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text('広告を非表示にして、すべての機能を解放しましょう。', style: TextStyle(color: Colors.white, fontSize: 13)),
+                    Text('広告を非表示にして、すべての機能を解放しましょう。', style: TextStyle(color: isDark ? Colors.white70 : Colors.black87, fontSize: 13)),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () {},
@@ -128,7 +129,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             SizedBox(
               height: 480,
               child: PageView.builder(
-                key: ValueKey('char_page_view_${allChars.length}'), // リストの長さが変わったら再構築を強制
                 controller: _pageController,
                 itemCount: allChars.length,
                 onPageChanged: (index) => setState(() => _currentPage = index),
@@ -137,7 +137,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   final isSelected = activeChar.id == char.id;
 
                   return AnimatedBuilder(
-                    key: ValueKey(char.id),
                     animation: _pageController,
                     builder: (context, child) {
                       double value = 1.0;
@@ -175,8 +174,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
-                                    // 画像表示
-                                    _buildCharacterImage(char, isDark),
+                                    // 画像
+                                    _buildCharacterImage(char),
                                     Container(
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
@@ -189,22 +188,70 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                         ),
                                       ),
                                     ),
-                                    if (char.type == 'custom')
-                                      Positioned(
-                                        top: 12,
-                                        right: 12,
-                                        child: GestureDetector(
-                                          onTap: () => _confirmDeleteCharacter(context, ref, char),
-                                          child: Container(
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black.withOpacity(0.5),
-                                              shape: BoxShape.circle,
+                                    Positioned(
+                                      top: 10,
+                                      right: 10,
+                                      child: Row(
+                                        children: [
+                                          if (char.type == 'custom') ...[
+                                            // 編集ボタン
+                                            // ignore: dead_code
+                                            if (false) GestureDetector(
+                                              onTap: () {
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (context) => CharacterFormPage(character: char),
+                                                  ),
+                                                );
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.all(8),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black.withOpacity(0.4),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(Icons.edit, color: Colors.white, size: 20),
+                                              ),
                                             ),
-                                            child: const Icon(Icons.delete, color: Colors.white, size: 20),
-                                          ),
-                                        ),
+                                            // ignore: dead_code
+                                            if (false) const SizedBox(width: 8),
+                                            // 削除ボタン
+                                            GestureDetector(
+                                              onTap: () {
+                                                showDialog(
+                                                  context: context,
+                                                  builder: (context) => AlertDialog(
+                                                    title: const Text('パートナーを削除'),
+                                                    content: Text('${char.name}を削除してもよろしいですか？'),
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () => Navigator.pop(context),
+                                                        child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
+                                                      ),
+                                                      TextButton(
+                                                        onPressed: () {
+                                                          ref.read(customCharactersNotifierProvider.notifier).delete(char.id);
+                                                          Navigator.pop(context);
+                                                        },
+                                                        child: const Text('削除', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.all(8),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black.withOpacity(0.4),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(Icons.delete, color: Colors.white, size: 20),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
+                                    ),
                                     Positioned(
                                       bottom: 20,
                                       left: 20,
@@ -239,35 +286,27 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   children: [
-                    if (allChars.isNotEmpty) ...[
-                      () {
-                        final safePage = _currentPage.clamp(0, allChars.length - 1);
-                        final focusedChar = allChars[safePage];
-                        
-                        if (activeChar.id != focusedChar.id) {
-                          return ElevatedButton(
-                            onPressed: () =>
-                                ref.read(characterRepositoryProvider.notifier).switchCharacter(focusedChar),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isDark ? Colors.white : Colors.black,
-                              foregroundColor: isDark ? Colors.black : Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                            ),
-                            child: const Text('この子にする', style: TextStyle(fontWeight: FontWeight.bold)),
-                          );
-                        } else {
-                          return Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.check_circle, color: isDark ? Colors.white : Colors.black),
-                              const SizedBox(width: 8),
-                              Text('選択中', style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold)),
-                            ],
-                          );
-                        }
-                      }(),
-                    ],
+                    if (allChars.isNotEmpty && _currentPage < allChars.length && activeChar.id != allChars[_currentPage].id)
+                      ElevatedButton(
+                        onPressed: () =>
+                            ref.read(characterRepositoryProvider.notifier).switchCharacter(allChars[_currentPage]),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark ? Colors.white : Colors.black,
+                          foregroundColor: isDark ? Colors.black : Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                        ),
+                        child: const Text('この子にする', style: TextStyle(fontWeight: FontWeight.bold)),
+                      )
+                    else
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle, color: isDark ? Colors.white : Colors.black),
+                          const SizedBox(width: 8),
+                          Text('選択中', style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -376,68 +415,52 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  Widget _buildCharacterImage(Character char, bool isDark) {
-    if (char.iconPath != null && File(char.iconPath!).existsSync()) {
-      return Image.file(
-        File(char.iconPath!),
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (context, error, stackTrace) =>
-            const Center(child: Icon(Icons.person, size: 80, color: Colors.white)),
-      );
-    } else if (char.imageAssetPath != null) {
-      return Image.asset(
-        char.imageAssetPath!,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (context, error, stackTrace) =>
-            const Center(child: Icon(Icons.person, size: 80, color: Colors.white)),
-      );
-    } else {
-      return Container(color: Colors.grey[350]);
+  Widget _buildCharacterImage(Character character) {
+    // 1. まずは「元画像」があるかチェック (設定画面のカードには元画像を表示したい)
+    final path = character.imageAssetPath;
+    if (path != null && path.isNotEmpty) {
+      if (path.startsWith('assets/')) {
+        return Image.asset(
+          path,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        );
+      } else {
+        final file = File(path);
+        if (file.existsSync()) {
+          return Image.file(
+            file,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            errorBuilder: (_, __, ___) => _errorPlaceholder(),
+          );
+        }
+      }
     }
+
+    // 2. 元画像がない、またはファイルが存在しない場合は「アイコン用画像」をチェック
+    final iconPath = character.iconPath;
+    if (iconPath != null && iconPath.isNotEmpty) {
+      final file = File(iconPath);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        );
+      }
+    }
+
+    return _errorPlaceholder();
   }
 
-  void _confirmDeleteCharacter(BuildContext context, WidgetRef ref, Character char) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('キャラクターを削除'),
-        content: Text('${char.name}を削除してよろしいですか？この操作は取り消せません。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () async {
-              final allCharsSnapshot = ref.read(characterListProvider);
-              final deletingIndex = allCharsSnapshot.indexOf(char);
-              
-              Navigator.pop(context);
-              
-              await ref.read(characterRepositoryProvider.notifier).deleteCharacter(char.id);
-
-              if (mounted) {
-                final newList = ref.read(characterListProvider);
-                int newIndex = _currentPage;
-                
-                if (deletingIndex <= _currentPage) {
-                  newIndex = (_currentPage - 1).clamp(0, newList.isEmpty ? 0 : newList.length - 1);
-                }
-                
-                setState(() {
-                  _currentPage = newIndex;
-                });
-
-                if (_pageController.hasClients) {
-                  _pageController.jumpToPage(_currentPage);
-                }
-              }
-            },
-            child: const Text('削除', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-          ),
-        ],
+  Widget _errorPlaceholder() {
+    return Container(
+      color: Colors.black,
+      child: const Center(
+        child: Icon(Icons.person, size: 80, color: Colors.white24),
       ),
     );
   }

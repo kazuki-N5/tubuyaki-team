@@ -19,5 +19,35 @@ class Character with _$Character {
     @HiveField(8) List<String>? tags,
   }) = _Character;
 
-  factory Character.fromJson(Map<String, dynamic> json) => _$CharacterFromJson(json);
+  factory Character.fromJson(Map<String, dynamic> json) =>
+      _$CharacterFromJson(json);
+
+  static const List<Character> presets = [
+    Character(
+      id: 'sis_mizuki',
+      name: 'みずき',
+      tone: 'お姉さん。〜ね、〜よ。優しく包み込む。',
+      personality: '面倒見の良いお姉さんタイプ。聞き上手。',
+      type: 'sister',
+      imageAssetPath: 'assets/oneesann.png',
+    ),
+    Character(
+      id: 'fri_kouta',
+      name: 'こうた',
+      tone: '友達。〜だよ、〜じゃん？',
+      personality: '明るくフランクな親友。軽いノリ。',
+      type: 'friend',
+      imageAssetPath: 'assets/kodomo.png',
+    ),
+    Character(
+      id: 'log_rei',
+      name: 'レオ',
+      tone: '論理的。〜です、〜と考えられます。',
+      personality: '冷静沈着で落ち着いた話し相手。分析的。',
+      type: 'logical',
+      imageAssetPath: 'assets/oneesann.png',
+    ),
+  ];
+
+  factory Character.one() => presets.first;
 }

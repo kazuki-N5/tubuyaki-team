@@ -6,7 +6,7 @@ part of 'character_repository.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$characterListHash() => r'5da4ae0b4e167a0201e3060c1d83cfcde8fb6187';
+String _$characterListHash() => r'395a09450a30d133bb3e47e48029661c87830afd';
 
 /// See also [characterList].
 @ProviderFor(characterList)
@@ -21,8 +21,25 @@ final characterListProvider = AutoDisposeProvider<List<Character>>.internal(
 );
 
 typedef CharacterListRef = AutoDisposeProviderRef<List<Character>>;
+String _$customCharactersNotifierHash() =>
+    r'a21d2a9f2900d4e6024d22a48d4cce5c9209ed24';
+
+/// See also [CustomCharactersNotifier].
+@ProviderFor(CustomCharactersNotifier)
+final customCharactersNotifierProvider = AutoDisposeNotifierProvider<
+    CustomCharactersNotifier, List<Character>>.internal(
+  CustomCharactersNotifier.new,
+  name: r'customCharactersNotifierProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$customCharactersNotifierHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$CustomCharactersNotifier = AutoDisposeNotifier<List<Character>>;
 String _$characterRepositoryHash() =>
-    r'19bf40769930591a19e2f871b99b74a82982fedf';
+    r'95860ee5c3f0663faf2da246054109a37fceb035';
 
 /// See also [CharacterRepository].
 @ProviderFor(CharacterRepository)

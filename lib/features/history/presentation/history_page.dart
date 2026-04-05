@@ -101,18 +101,11 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withOpacity(0.05)
-                  : Colors.white.withOpacity(0.9),
+              color: isDark ? Colors.black : Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: isDark ? Border.all(color: Colors.white10) : null,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              border: Border.all(
+                color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+              ),
             ),
             child: TableCalendar(
               locale: 'ja_JP',
@@ -396,24 +389,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           decoration: BoxDecoration(
             color: isSelected
                 ? (isDark ? Colors.white : Colors.black)
-                : (isDark
-                      ? Colors.white.withOpacity(0.05)
-                      : Colors.white.withOpacity(0.6)),
+                : (isDark ? Colors.black : Colors.white),
             borderRadius: BorderRadius.circular(12),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: (isDark ? Colors.white : Colors.black).withOpacity(
-                        0.1,
-                      ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : [],
-            border: !isSelected && isDark
-                ? Border.all(color: Colors.white10)
-                : null,
+            border: Border.all(
+              color: isSelected
+                  ? (isDark ? Colors.white : Colors.black)
+                  : (isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -457,11 +439,11 @@ class _HistoryMutterItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.08)
-            : Colors.white.withOpacity(0.7),
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: isDark ? Border.all(color: Colors.white10) : null,
+        border: Border.all(
+          color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,7 +507,15 @@ class _HistoryChatItem extends ConsumerWidget {
                   final path = await ImageUtils.cropCurrentCharacter(context, character);
                   debugPrint('HistoryPage: Cropping result path: $path');
                   if (path != null) {
-                    ref.read(characterRepositoryProvider.notifier).updateCharacterIcon(path);
+                    final customList = ref.read(customCharactersNotifierProvider);
+                    final isCustom = customList.any((c) => c.id == character.id);
+                    if (isCustom) {
+                      ref.read(customCharactersNotifierProvider.notifier).updateIcon(character.id, path);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('プリセットキャラクターのアイコンは変更できません')),
+                      );
+                    }
                   }
                 },
               ),
@@ -534,16 +524,10 @@ class _HistoryChatItem extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isMe
-                    ? (isDark
-                          ? Colors.white.withOpacity(0.1)
-                          : Colors.black.withOpacity(0.05))
-                    : (isDark ? Colors.white.withOpacity(0.08) : Colors.white),
+                color: isDark ? Colors.black : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isMe
-                      ? (isDark ? Colors.white24 : Colors.black12)
-                      : (isDark ? Colors.white10 : Colors.transparent),
+                  color: isDark ? Colors.white12 : Colors.black.withOpacity(0.05),
                 ),
               ),
               child: Column(
@@ -589,22 +573,11 @@ class _HistorySummaryCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF1E1E1E), const Color(0xFF121212)]
-              : [const Color(0xFFF8F8F8), const Color(0xFFEEEEEE)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: isDark ? Border.all(color: Colors.white10) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
