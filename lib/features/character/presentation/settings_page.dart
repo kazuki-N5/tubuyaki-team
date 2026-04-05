@@ -34,9 +34,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final allChars = ref.watch(characterListProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
-    final customList = ref.watch(customCharactersNotifierProvider);
-    final allChars = [...Character.presets, ...customList];
     final themeMode = ref.watch(themeModeProvider);
     final notifSettings = ref.watch(notificationSettingsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;

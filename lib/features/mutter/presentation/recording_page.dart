@@ -61,7 +61,6 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
   Widget build(BuildContext context) {
     final allMutters = ref.watch(mutterRepositoryProvider);
     final character = ref.watch(characterRepositoryProvider);
-    final customList = ref.watch(customCharactersNotifierProvider);
 
     // 最新を0番目にする（reverse: true と組み合わせて最新が下に来るようにする）
     final timelineMutters = allMutters.toList()
@@ -98,14 +97,7 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
                       final path = await ImageUtils.cropCurrentCharacter(context, character);
                       debugPrint('RecordingPage: Cropping result path: $path');
                       if (path != null) {
-                        final isCustom = customList.any((c) => c.id == character.id);
-                        if (isCustom) {
-                          ref.read(customCharactersNotifierProvider.notifier).updateIcon(character.id, path);
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('プリセットキャラクターのアイコンは変更できません')),
-                          );
-                        }
+                        await ref.read(characterRepositoryProvider.notifier).updateIcon(character.id, path);
                       }
                     },
                   ),

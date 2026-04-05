@@ -509,15 +509,7 @@ class _HistoryChatItem extends ConsumerWidget {
                   final path = await ImageUtils.cropCurrentCharacter(context, character);
                   debugPrint('HistoryPage: Cropping result path: $path');
                   if (path != null) {
-                    final customList = ref.read(customCharactersNotifierProvider);
-                    final isCustom = customList.any((c) => c.id == character.id);
-                    if (isCustom) {
-                      ref.read(customCharactersNotifierProvider.notifier).updateIcon(character.id, path);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('プリセットキャラクターのアイコンは変更できません')),
-                      );
-                    }
+                    await ref.read(characterRepositoryProvider.notifier).updateIcon(character.id, path);
                   }
                 },
               ),

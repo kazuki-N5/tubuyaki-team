@@ -71,29 +71,77 @@ class CharacterRepository extends _$CharacterRepository {
   Character build() {
     final box = Hive.box('settingsBox');
     final String? activeId = box.get('activeCharacterId');
+    final Map<dynamic, dynamic> overrides = box.get('presetIconOverrides', defaultValue: {});
     
     final customList = ref.watch(customCharactersNotifierProvider);
     final allChars = [...Character.presets, ...customList];
 
-    if (activeId == null) return allChars.first;
+    Character activeChar;
+    if (activeId == null) {
+      activeChar = allChars.first;
+    } else {
+      activeChar = allChars.firstWhere(
+        (c) => c.id == activeId,
+        orElse: () => allChars.first,
+      );
+    }
 
-    return allChars.firstWhere(
-      (c) => c.id == activeId,
-      orElse: () => allChars.first,
-    );
+    // アイコンのオーバーライドがあれば適用
+    if (overrides.containsKey(activeChar.id)) {
+      activeChar = activeChar.copyWith(iconPath: overrides[activeChar.id] as String);
+    }
+
+    return activeChar;
   }
 
   void switchCharacter(Character character) {
     final box = Hive.box('settingsBox');
     box.put('activeCharacterId', character.id);
-    state = character;
+    state = character; // 状態を更新
+  }
+
+  /// キャラクターのアイコンを更新（プリセット・カスタム両対応）
+  Future<void> updateIcon(String id, String iconPath) async {
+    final box = Hive.box('settingsBox');
+    final customNotifier = ref.read(customCharactersNotifierProvider.notifier);
+    final customList = ref.read(customCharactersNotifierProvider);
+    final isCustom = customList.any((c) => c.id == id);
+
+    if (isCustom) {
+      // カスタムキャラの場合
+      await customNotifier.updateIcon(id, iconPath);
+    } else {
+      // プリセットキャラの場合
+      final Map<dynamic, dynamic> overrides = Map.from(box.get('presetIconOverrides', defaultValue: {}));
+      overrides[id] = iconPath;
+      await box.put('presetIconOverrides', overrides);
+      
+      // リストプロバイダーを無効化して再生成を促す
+      ref.invalidate(characterListProvider);
+      
+      // アクティブキャラなら今の状態を更新
+      if (state.id == id) {
+        state = state.copyWith(iconPath: iconPath);
+      }
+    }
   }
 }
 
 @riverpod
 List<Character> characterList(CharacterListRef ref) {
-  // アクティブキャラの変更とカスタムリストの変更の両方を監視する
+  // 変更を監視
   ref.watch(characterRepositoryProvider);
   final customList = ref.watch(customCharactersNotifierProvider);
-  return [...Character.presets, ...customList];
+  final box = Hive.box('settingsBox');
+  final Map<dynamic, dynamic> overrides = box.get('presetIconOverrides', defaultValue: {});
+
+  final allChars = [...Character.presets, ...customList];
+  
+  // プリセットのアイコンをオーバーライド
+  return allChars.map((char) {
+    if (overrides.containsKey(char.id)) {
+      return char.copyWith(iconPath: overrides[char.id] as String);
+    }
+    return char;
+  }).toList();
 }
