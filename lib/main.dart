@@ -6,6 +6,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:tubuyaki/firebase_options.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'package:tubuyaki/features/mutter/domain/mutter.dart';
 import 'package:tubuyaki/features/chat/domain/chat_message.dart';
@@ -28,6 +29,9 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  
+  // Google Sign-In v7+ の初期化
+  await GoogleSignIn.instance.initialize();
 
   await MobileAds.instance.initialize();
   await Hive.initFlutter();

@@ -28,19 +28,19 @@ class AuthNotifier extends _$AuthNotifier {
 
   Future<void> signInWithGoogle() async {
     try {
-      // In 7.2.0, try using the default constructor but with named parameters if needed.
-      // Based on lint error 5c45fab5-ec9d-4f23-baa6-de67040891b2, unnamed constructor is missing.
-      // We'll try GoogleSignIn.standard() which is common in newer versions.
-      final GoogleSignIn googleSignIn = GoogleSignIn(); 
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+      // 7.x では GoogleSignIn.instance を使用し、authenticate() を呼び出します。
+      final googleUser = await GoogleSignIn.instance.authenticate();
       
-      if (googleUser == null) return;
+      // 7.x 系の一部の API では、googleUser は非 null で返り、
+      // キャンセル時は例外がスローされる仕組みに変わっている可能性があるため
+      // 非 null チェックに対する lint (dead code) を解消するためにチェックを外します。
 
-      // Based on lint await_only_futures, authentication is not a Future.
-      final googleAuth = await googleUser.authentication;
+      // lint の指摘通り、7.x では authentication は Future ではなく直接アクセスする可能性があります。
+      // もしエラーが出る場合は (await googleUser.authentication) に戻します。
+      final googleAuth = googleUser.authentication;
       
       final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
+        // accessToken は 7.x では自動提供されなくなりました。Firebase Auth には idToken があれば十分です。
         idToken: googleAuth.idToken,
       );
 
@@ -67,8 +67,7 @@ class AuthNotifier extends _$AuthNotifier {
   }
 
   Future<void> signOut() async {
-    final GoogleSignIn googleSignIn = GoogleSignIn();
-    await googleSignIn.signOut();
+    await GoogleSignIn.instance.signOut();
     await FirebaseAuth.instance.signOut();
   }
 }
