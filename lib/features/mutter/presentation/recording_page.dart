@@ -222,12 +222,10 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
               padding: EdgeInsets.only(
                 left: 16.0,
                 right: 16.0,
-                top: 16.0,
-                // キーボード分 + 広告/ナビ分(キーボードなし時+110)
-                bottom: 16.0 +
-                    ((MediaQuery.of(context).viewInsets.bottom + 8) > 110
-                        ? (MediaQuery.of(context).viewInsets.bottom + 8)
-                        : 110),
+                top: 8.0,
+                bottom: (MediaQuery.of(context).viewInsets.bottom + 8) > 110
+                    ? (MediaQuery.of(context).viewInsets.bottom + 8)
+                    : 110,
               ),
               child: Row(
                 children: [
