@@ -146,7 +146,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     left: 16,
                     right: 16,
                     top: 120,
-                    bottom: 16,
+                    bottom: 4,
                   ),
                   itemCount: chatHistory.length + (isLoading ? 1 : 0),
                   itemBuilder: (context, index) {
@@ -245,7 +245,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       : 110,
                 ),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   child: Row(
                     children: [
                       Expanded(

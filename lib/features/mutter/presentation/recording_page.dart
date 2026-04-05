@@ -214,7 +214,7 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
               padding: EdgeInsets.only(
                 left: 16.0,
                 right: 16.0,
-                top: 8.0,
+                top: 4.0,
                 bottom: (MediaQuery.of(context).viewInsets.bottom + 8) > 110
                     ? (MediaQuery.of(context).viewInsets.bottom + 8)
                     : 110,

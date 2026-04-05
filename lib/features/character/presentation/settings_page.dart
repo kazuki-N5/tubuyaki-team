@@ -8,6 +8,8 @@ import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/features/character/presentation/character_form_page.dart';
 import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
+import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
+
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -313,52 +315,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                             // 削除ボタン
                                             GestureDetector(
                                               onTap: () {
-                                                showDialog(
+                                                TubuyakiDialog.show(
                                                   context: context,
-                                                  builder: (context) => AlertDialog(
-                                                    title: const Text(
-                                                      'パートナーを削除',
-                                                    ),
-                                                    content: Text(
-                                                      '${char.name}を削除してもよろしいですか？',
-                                                    ),
-                                                    actions: [
-                                                      TextButton(
-                                                        onPressed: () =>
-                                                            Navigator.pop(
-                                                              context,
-                                                            ),
-                                                        child: const Text(
-                                                          'キャンセル',
-                                                          style: TextStyle(
-                                                            color: Colors.grey,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      TextButton(
-                                                        onPressed: () {
-                                                          ref
-                                                              .read(
-                                                                customCharactersNotifierProvider
-                                                                    .notifier,
-                                                              )
-                                                              .delete(char.id);
-                                                          Navigator.pop(
-                                                            context,
-                                                          );
-                                                        },
-                                                        child: const Text(
-                                                          '削除',
-                                                          style: TextStyle(
-                                                            color: Colors.red,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
+                                                  title: 'パートナーとお別れ',
+                                                  message: '${char.name}とお別れしてもよろしいですか？\nこれまでの思い出も消えてしまいます。',
+                                                  confirmLabel: 'お別れする',
+                                                  cancelLabel: 'まだ一緒にいる',
+                                                  confirmColor: Colors.redAccent,
+                                                  icon: Icons.heart_broken_rounded,
+                                                  onConfirm: () {
+                                                    ref
+                                                        .read(
+                                                          customCharactersNotifierProvider
+                                                              .notifier,
+                                                        )
+                                                        .delete(char.id);
+                                                    Navigator.pop(context, true);
+                                                  },
                                                 );
+
                                               },
                                               child: Container(
                                                 padding: const EdgeInsets.all(
@@ -607,51 +582,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SizedBox(height: 24),
             TextButton(
               onPressed: () async {
-                final confirmed = await showGeneralDialog<bool>(
+                final confirmed = await TubuyakiDialog.show(
                   context: context,
-                  barrierDismissible: true,
-                  barrierLabel: '',
-                  pageBuilder: (context, anim1, anim2) => const SizedBox(),
-                  transitionBuilder: (context, anim1, anim2, child) {
-                    return ScaleTransition(
-                      scale: anim1,
-                      child: AlertDialog(
-                        backgroundColor: isDark
-                            ? const Color(0xFF1E1E1E)
-                            : Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        title: const Text('ログアウト'),
-                        content: const Text(
-                          'ログアウトしてもよろしいですか？',
-                          style: TextStyle(fontSize: 14),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: Text(
-                              'キャンセル',
-                              style: TextStyle(
-                                color: isDark ? Colors.white60 : Colors.black45,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text(
-                              'ログアウトする',
-                              style: TextStyle(
-                                color: Colors.redAccent,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
+                  title: 'ログアウト',
+                  message: 'ログアウトしてもよろしいですか？\nいつでも、また戻ってきてくださいね。',
+                  confirmLabel: 'ログアウトする',
+                  cancelLabel: 'キャンセル',
+                  icon: Icons.logout_rounded,
+                  onConfirm: () {
+                    Navigator.pop(context, true);
                   },
                 );
+
 
                 if (confirmed == true) {
                   await ref.read(authNotifierProvider.notifier).signOut();

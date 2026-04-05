@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -131,33 +133,24 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   }
 
   void _onDeleteImage() {
-    showDialog(
+    TubuyakiDialog.show(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('画像を削除'),
-        content: const Text('この画像を削除してもよろしいですか？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () {
-              setState(() {
-                _finalImagePath = null;
-                _finalImageAssetPath = null;
-                _isLocalFile = false;
-              });
-              Navigator.pop(context);
-            },
-            child: const Text(
-              '削除',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+      title: '画像を削除',
+      message: 'この画像を削除してもよろしいですか？',
+      confirmLabel: '削除する',
+      cancelLabel: 'キャンセル',
+      confirmColor: Colors.redAccent,
+      icon: Icons.image_not_supported_rounded,
+      onConfirm: () {
+        setState(() {
+          _finalImagePath = null;
+          _finalImageAssetPath = null;
+          _isLocalFile = false;
+        });
+        Navigator.pop(context, true);
+      },
     );
+
   }
 
   Future<void> _onUploadPressed() async {
