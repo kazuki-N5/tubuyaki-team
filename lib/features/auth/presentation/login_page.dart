@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../application/auth_notifier.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -65,21 +67,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             // Google Login
             _buildSocialButton(
               onPressed: () {
-                // TODO: Google Login Logic
+                ref.read(authNotifierProvider.notifier).signInWithGoogle();
               },
               logo: SvgPicture.asset(
                 'assets/google_logo.svg',
                 height: 22,
+                placeholderBuilder: (context) => const Icon(Icons.login, size: 22),
               ),
               label: 'Googleで続ける',
               isDark: isDark,
             ),
+ 
             const SizedBox(height: 12),
-
+ 
             // Apple Login
             _buildSocialButton(
               onPressed: () {
-                // TODO: Apple Login Logic
+                ref.read(authNotifierProvider.notifier).signInWithApple();
               },
               logo: Icon(
                 Icons.apple,
@@ -130,7 +134,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             // Action Button
             ElevatedButton(
               onPressed: () {
-                // TODO: Email Login/Reg Logic
+                final email = _emailController.text.trim();
+                final password = _passwordController.text.trim();
+                if (email.isEmpty || password.isEmpty) return;
+                
+                final notifier = ref.read(authNotifierProvider.notifier);
+                if (_isLogin) {
+                  notifier.signInWithEmail(email, password);
+                } else {
+                  notifier.signUpWithEmail(email, password);
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: isDark ? Colors.white : Colors.black,

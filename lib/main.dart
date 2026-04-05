@@ -17,6 +17,8 @@ import 'features/chat/presentation/chat_page.dart';
 import 'features/summary/presentation/summary_page.dart';
 import 'features/character/presentation/settings_page.dart';
 import 'features/history/presentation/history_page.dart';
+import 'features/auth/presentation/login_page.dart';
+import 'features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/core/presentation/widgets/admob_banner_ad.dart';
 
@@ -90,7 +92,16 @@ class TubuyakiApp extends ConsumerWidget {
         ),
         fontFamily: 'NotoSansJP',
       ),
-      home: const MainLayoutScreen(),
+      home: Consumer(
+        builder: (context, ref, child) {
+          final authState = ref.watch(authNotifierProvider);
+          return authState.when(
+            data: (user) => user != null ? const MainLayoutScreen() : const LoginPage(),
+            loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+            error: (e, s) => const Scaffold(body: Center(child: Text('エラーが発生しました'))),
+          );
+        },
+      ),
     );
   }
 }
