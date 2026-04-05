@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -13,17 +14,29 @@ class AuthNotifier extends _$AuthNotifier {
   }
 
   Future<void> signInWithEmail(String email, String password) async {
-    await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      dev.log('Email Sign-In Success: $email', name: 'Auth');
+    } catch (e) {
+      dev.log('Email Sign-In Failed: $e', name: 'Auth', error: e);
+      rethrow;
+    }
   }
 
   Future<void> signUpWithEmail(String email, String password) async {
-    await FirebaseAuth.instance.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    try {
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      dev.log('Email Sign-Up Success: $email', name: 'Auth');
+    } catch (e) {
+      dev.log('Email Sign-Up Failed: $e', name: 'Auth', error: e);
+      rethrow;
+    }
   }
 
   Future<void> signInWithGoogle() async {
@@ -32,7 +45,10 @@ class AuthNotifier extends _$AuthNotifier {
       final GoogleSignInAccount? googleUser = await GoogleSignIn.instance.authenticate();
       
       // キャンセル時は null が返るので処理を中断
-      if (googleUser == null) return;
+      if (googleUser == null) {
+        dev.log('Google Sign-In Canceled by user', name: 'Auth');
+        return;
+      }
 
       // 7.x では authentication は Future ではなく同期的なプロパティ（getter）です
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
@@ -42,29 +58,43 @@ class AuthNotifier extends _$AuthNotifier {
       );
 
       await FirebaseAuth.instance.signInWithCredential(credential);
+      dev.log('Google Sign-In Success: ${googleUser.email}', name: 'Auth');
     } catch (e) {
+      dev.log('Google Sign-In Failed: $e', name: 'Auth', error: e);
       rethrow;
     }
   }
 
   Future<void> signInWithApple() async {
-    final appleCredential = await SignInWithApple.getAppleIDCredential(
-      scopes: [
-        AppleIDAuthorizationScopes.email,
-        AppleIDAuthorizationScopes.fullName,
-      ],
-    );
+    try {
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      );
 
-    final OAuthCredential credential = OAuthProvider('apple.com').credential(
-      idToken: appleCredential.identityToken,
-      accessToken: appleCredential.authorizationCode,
-    );
+      final OAuthCredential credential = OAuthProvider('apple.com').credential(
+        idToken: appleCredential.identityToken,
+        accessToken: appleCredential.authorizationCode,
+      );
 
-    await FirebaseAuth.instance.signInWithCredential(credential);
+      await FirebaseAuth.instance.signInWithCredential(credential);
+      dev.log('Apple Sign-In Success', name: 'Auth');
+    } catch (e) {
+      dev.log('Apple Sign-In Failed: $e', name: 'Auth', error: e);
+      rethrow;
+    }
   }
 
   Future<void> signOut() async {
-    await GoogleSignIn.instance.signOut();
-    await FirebaseAuth.instance.signOut();
+    try {
+      await GoogleSignIn.instance.signOut();
+      await FirebaseAuth.instance.signOut();
+      dev.log('Sign-Out Success', name: 'Auth');
+    } catch (e) {
+      dev.log('Sign-Out Failed: $e', name: 'Auth', error: e);
+      rethrow;
+    }
   }
 }
