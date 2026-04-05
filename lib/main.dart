@@ -151,3 +151,5 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
   }
 }
 
+//git remote set-url origin https://ghp_DUMMY_GITHUB_PAT@github.com/kazuki-N5/tubuyaki.git
+
