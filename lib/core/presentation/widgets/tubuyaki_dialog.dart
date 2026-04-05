@@ -36,28 +36,25 @@ class TubuyakiDialog extends StatelessWidget {
       barrierDismissible: true,
       barrierLabel: '',
       barrierColor: Colors.black.withOpacity(0.5),
-      transitionDuration: const Duration(milliseconds: 300),
+      transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, anim1, anim2) => const SizedBox(),
       transitionBuilder: (context, anim1, anim2, child) {
-        final curve = CurvedAnimation(parent: anim1, curve: Curves.easeOutBack);
-        return ScaleTransition(
-          scale: curve,
-          child: FadeTransition(
-            opacity: anim1,
-            child: Center(
-              child: TubuyakiDialog(
-                title: title,
-                message: message,
-                confirmLabel: confirmLabel,
-                cancelLabel: cancelLabel,
-                onConfirm: onConfirm,
-                confirmColor: confirmColor,
-                icon: icon,
-              ),
+        return FadeTransition(
+          opacity: anim1,
+          child: Center(
+            child: TubuyakiDialog(
+              title: title,
+              message: message,
+              confirmLabel: confirmLabel,
+              cancelLabel: cancelLabel,
+              onConfirm: onConfirm,
+              confirmColor: confirmColor,
+              icon: icon,
             ),
           ),
         );
       },
+
     );
   }
 
