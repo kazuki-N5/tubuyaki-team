@@ -32,10 +32,13 @@ class SummaryPage extends ConsumerWidget {
         surfaceTintColor: Colors.transparent,
       ),
       body: summary == null
-          ? Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: _buildEmptyState(context, ref, isLoading, isDark),
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 110), // 広告・ナビゲーション分を考慮
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24.0),
+                  child: _buildEmptyState(context, ref, isLoading, isDark),
+                ),
               ),
             )
           : SingleChildScrollView(
