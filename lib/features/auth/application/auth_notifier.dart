@@ -28,15 +28,16 @@ class AuthNotifier extends _$AuthNotifier {
 
   Future<void> signInWithGoogle() async {
     try {
-      // 7.x では GoogleSignIn.instance を使用し、authenticate() を呼び出します。
-      final googleUser = await GoogleSignIn.instance.authenticate();
+      // 最新の 7.x 仕様に基づいたサインインフロー
+      final GoogleSignInAccount? googleUser = await GoogleSignIn.instance.authenticate();
       
-      // lint の指摘通り、7.x では authentication は Future ではなく直接アクセスする可能性があります。
-      // もしエラーが出る場合は (await googleUser.authentication) に戻します。
-      final googleAuth = await googleUser.authentication;
+      // キャンセル時は null が返るので処理を中断
+      if (googleUser == null) return;
+
+      // 7.x では authentication は Future ではなく同期的なプロパティ（getter）です
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
       
       final AuthCredential credential = GoogleAuthProvider.credential(
-        // accessToken は 7.x では自動提供されなくなりました。Firebase Auth には idToken があれば十分です。
         idToken: googleAuth.idToken,
       );
 
