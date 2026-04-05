@@ -161,12 +161,9 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 広告バナーをキーボードの上、もしくは画面最下部に表示
-                Padding(
-                  padding: EdgeInsets.only(bottom: viewInsetsBottom),
-                  child: const AdMobBannerAd(),
-                ),
-                // ボトムナビゲーションバーを画面最下部に表示（キーボード表示時は非表示）
+                // 広告バナーをナビゲーションの上に表示
+                const AdMobBannerAd(),
+                // ボトムナビゲーションバー
                 if (showBottomNav)
                   BottomNavigationBar(
                     currentIndex: _currentIndex,

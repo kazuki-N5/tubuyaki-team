@@ -283,7 +283,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         left: 16,
                         right: 16,
                         top: 4,
-                        bottom: 130, // 広告(50) + ナビゲーション(~80)
+                        bottom: 110, // 広告(50) + ナビゲーション(~60)
                       ),
                       itemCount:
                           timelineItems.length +

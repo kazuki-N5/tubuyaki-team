@@ -39,7 +39,7 @@ class SummaryPage extends ConsumerWidget {
               ),
             )
           : SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 130), // 広告(50) + ナビゲーション(~80)
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 110), // 広告(50) + ナビゲーション(~60)
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

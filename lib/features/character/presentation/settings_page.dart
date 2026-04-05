@@ -485,7 +485,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 130), // 広告(50) + ナビゲーション(~80)
+            const SizedBox(height: 110), // 広告(50) + ナビゲーション(~60)
           ],
         ),
       ),
