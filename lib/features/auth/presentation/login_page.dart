@@ -15,12 +15,65 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLogin = true;
+  bool _isLoading = false; // 読み込み状態
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  // 認証処理を共通化
+  Future<void> _performAuth(Future<void> Function() authTask) async {
+    if (_isLoading) return;
+    
+    setState(() => _isLoading = true);
+    
+    try {
+      await authTask();
+      
+      if (mounted) {
+        // 成功時の1秒間の成功通知
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.white, size: 20),
+                SizedBox(width: 12),
+                Text('ログインに成功しました'),
+              ],
+            ),
+            backgroundColor: Colors.green.shade600,
+            duration: const Duration(seconds: 1), // 1秒間
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        // 失敗時のエラー表示
+        String message = 'エラーが発生しました';
+        if (e.toString().contains('user-not-found')) message = 'ユーザーが見つかりません';
+        if (e.toString().contains('wrong-password')) message = 'パスワードが間違っています';
+        if (e.toString().contains('email-already-in-use')) message = 'このメールアドレスは既に使用されています';
+        if (e.toString().contains('invalid-email')) message = 'メールアドレスの形式が正しくありません';
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red.shade600,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -36,11 +89,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         elevation: 0,
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
             const SizedBox(height: 20),
             Text(
               'tubuyaki',
@@ -65,8 +120,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
             // Google Login
             _buildSocialButton(
-              onPressed: () {
-                ref.read(authNotifierProvider.notifier).signInWithGoogle();
+              onPressed: _isLoading ? null : () {
+                _performAuth(() => ref.read(authNotifierProvider.notifier).signInWithGoogle());
               },
               logo: SvgPicture.asset(
                 'assets/google_logo.svg',
@@ -81,8 +136,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
  
             // Apple Login
             _buildSocialButton(
-              onPressed: () {
-                ref.read(authNotifierProvider.notifier).signInWithApple();
+              onPressed: _isLoading ? null : () {
+                _performAuth(() => ref.read(authNotifierProvider.notifier).signInWithApple());
               },
               logo: Icon(
                 Icons.apple,
@@ -118,6 +173,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               hint: 'メールアドレス',
               icon: Icons.email_outlined,
               isDark: isDark,
+              enabled: !_isLoading,
             ),
             const SizedBox(height: 16),
             _buildTextField(
@@ -126,22 +182,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               icon: Icons.lock_outline,
               isDark: isDark,
               isObscure: true,
+              enabled: !_isLoading,
             ),
 
             const SizedBox(height: 32),
 
             // Action Button
             ElevatedButton(
-              onPressed: () {
+              onPressed: _isLoading ? null : () {
                 final email = _emailController.text.trim();
                 final password = _passwordController.text.trim();
                 if (email.isEmpty || password.isEmpty) return;
                 
                 final notifier = ref.read(authNotifierProvider.notifier);
                 if (_isLogin) {
-                  notifier.signInWithEmail(email, password);
+                  _performAuth(() => notifier.signInWithEmail(email, password));
                 } else {
-                  notifier.signUpWithEmail(email, password);
+                  _performAuth(() => notifier.signUpWithEmail(email, password));
                 }
               },
               style: ElevatedButton.styleFrom(
@@ -161,7 +218,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
             // Toggle Login/Register
             TextButton(
-              onPressed: () => setState(() => _isLogin = !_isLogin),
+              onPressed: _isLoading ? null : () => setState(() => _isLogin = !_isLogin),
               child: Text(
                 _isLogin ? '新しくアカウントを作成する' : '既にアカウントをお持ちの方はこちら',
                 style: TextStyle(
@@ -173,11 +230,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ],
         ),
       ),
-    );
-  }
+      if (_isLoading)
+        Container(
+          color: Colors.black26,
+          child: const Center(
+            child: CircularProgressIndicator(),
+          ),
+        ),
+    ],
+  ),
+);
+}
 
   Widget _buildSocialButton({
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
     required Widget logo,
     required String label,
     required bool isDark,
@@ -188,6 +254,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         onPressed: onPressed,
         style: TextButton.styleFrom(
           backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          disabledBackgroundColor: isDark ? const Color(0xFF1E1E1E).withOpacity(0.5) : Colors.white.withOpacity(0.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
@@ -220,6 +287,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     required IconData icon,
     required bool isDark,
     bool isObscure = false,
+    bool enabled = true,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -232,7 +300,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       child: TextField(
         controller: controller,
         obscureText: isObscure,
-        style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+        enabled: enabled,
+        style: TextStyle(
+          color: (isDark ? Colors.white : Colors.black87).withOpacity(enabled ? 1.0 : 0.5),
+        ),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(color: isDark ? Colors.white24 : Colors.black26),
