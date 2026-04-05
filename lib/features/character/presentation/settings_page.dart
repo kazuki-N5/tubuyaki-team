@@ -53,24 +53,47 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         physics: const BouncingScrollPhysics(),
         child: Column(
           children: [
-            // 1. プロフィールセクション (Firebase連携用プレースホルダー)
+            // 1. プロフィールセクション
             _buildSection(
               context,
               children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  leading: CircleAvatar(
-                    radius: 30,
-                    backgroundColor: isDark ? Colors.white : Colors.black,
-                    child: Icon(Icons.person, size: 35, color: isDark ? Colors.black : Colors.white),
-                  ),
-                  title: Text('ゲストユーザー', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? Colors.white : Colors.black87)),
-                  subtitle: Text('タップしてログイン', style: TextStyle(fontSize: 13, color: isDark ? Colors.white60 : Colors.black54)),
-                  trailing: Icon(Icons.chevron_right, color: isDark ? Colors.white24 : Colors.grey),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      CupertinoPageRoute(builder: (context) => const LoginPage()),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final authState = ref.watch(authNotifierProvider);
+                    return authState.when(
+                      data: (user) {
+                        final isLoggedIn = user != null;
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          leading: CircleAvatar(
+                            radius: 30,
+                            backgroundColor: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+                            backgroundImage: (isLoggedIn && user.photoURL != null) 
+                                ? NetworkImage(user.photoURL!) 
+                                : null,
+                            child: (isLoggedIn && user.photoURL != null) 
+                                ? null 
+                                : Icon(Icons.person, size: 35, color: isDark ? Colors.white30 : Colors.black26),
+                          ),
+                          title: Text(
+                            isLoggedIn ? (user.displayName ?? 'ユーザーさん') : 'ゲストユーザー', 
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? Colors.white : Colors.black87),
+                          ),
+                          subtitle: Text(
+                            isLoggedIn ? (user.email ?? 'ログイン済み') : 'タップしてログイン', 
+                            style: TextStyle(fontSize: 13, color: isDark ? Colors.white60 : Colors.black54),
+                          ),
+                          trailing: Icon(Icons.chevron_right, color: isDark ? Colors.white24 : Colors.grey),
+                          onTap: isLoggedIn ? null : () {
+                            Navigator.push(
+                              context,
+                              CupertinoPageRoute(builder: (context) => const LoginPage()),
+                            );
+                          },
+                        );
+                      },
+                      loading: () => const ListTile(title: CupertinoActivityIndicator()),
+                      error: (_, __) => const ListTile(title: Text('エラーが発生しました')),
                     );
                   },
                 ),
