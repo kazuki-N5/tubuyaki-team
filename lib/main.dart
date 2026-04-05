@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:tubuyaki/firebase_options.dart';
+
+import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
+import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -20,6 +25,9 @@ import 'package:tubuyaki/core/presentation/widgets/admob_banner_ad.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   await MobileAds.instance.initialize();
   await Hive.initFlutter();
 
@@ -45,6 +53,7 @@ class TubuyakiApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final authState = ref.watch(authProvider);
 
     return MaterialApp(
       title: 'tubuyaki',
@@ -83,7 +92,16 @@ class TubuyakiApp extends ConsumerWidget {
         ),
         fontFamily: 'NotoSansJP',
       ),
-      home: const MainLayoutScreen(),
+      home: authState.when(
+        data: (user) => user == null ? const LoginPage() : const MainLayoutScreen(),
+        loading: () => Scaffold(
+          backgroundColor: themeMode == ThemeMode.dark ? const Color(0xFF121212) : Colors.white,
+          body: const Center(child: CircularProgressIndicator()),
+        ),
+        error: (e, st) => Scaffold(
+          body: Center(child: Text('認証エラーが発生しました: $e')),
+        ),
+      ),
     );
   }
 }
