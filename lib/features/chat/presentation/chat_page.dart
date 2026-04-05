@@ -245,7 +245,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       : 110,
                 ),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
                       Expanded(
