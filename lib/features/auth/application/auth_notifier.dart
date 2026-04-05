@@ -103,7 +103,6 @@ class AuthNotifier extends _$AuthNotifier {
 
   Future<void> signOut() async {
     try {
-      await GoogleSignIn.instance.signOut();
       await FirebaseAuth.instance.signOut();
       dev.log('Sign-Out Success', name: 'Auth');
     } catch (e) {

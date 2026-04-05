@@ -237,9 +237,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
               // 下部の入力欄
               Padding(
-                // キーボード表示時はその高さ分パディング、それ以外は0
+                // キーボード表示時はその高さ分パディング + 広告バナー分(50)
+                // キーボード非表示時は 広告バナー分(50) + ボトムナビゲーション分(~80)
                 padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 50 + (MediaQuery.of(context).viewInsets.bottom == 0 ? 80 : 0),
                 ),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

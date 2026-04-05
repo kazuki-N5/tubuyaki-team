@@ -279,9 +279,11 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                     )
                   : ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        top: 4,
+                        bottom: 130, // 広告(50) + ナビゲーション(~80)
                       ),
                       itemCount:
                           timelineItems.length +
