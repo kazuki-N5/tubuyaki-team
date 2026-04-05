@@ -127,7 +127,9 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
       resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを固定（背景の伸縮を防止）
       body: Stack(
         children: [
@@ -203,6 +205,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
