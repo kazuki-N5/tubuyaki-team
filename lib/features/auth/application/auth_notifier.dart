@@ -13,28 +13,42 @@ class AuthNotifier extends _$AuthNotifier {
     return FirebaseAuth.instance.authStateChanges();
   }
 
-  Future<void> signInWithEmail(String email, String password) async {
+  /// ログインと新規登録を統合したメソッド
+  Future<void> signInOrSignUpWithEmail(String email, String password) async {
     try {
+      // 1. まずはログインを試みる
       await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
-      dev.log('Email Sign-In Success: $email', name: 'Auth');
+      dev.log('Unified Email Auth: Sign-In Success ($email)', name: 'Auth');
+    } on FirebaseAuthException catch (e) {
+      // 2. ログインに失敗した際、もし「認証情報が正しくない（未登録の可能性）」なら新規登録を試す
+      // ※ 最近のFirebaseではセキュリティ上の理由でエラーコードが `invalid-credential` に統合されるため
+      // 登録済みかどうかを「新規登録を試みる」ことで判別します
+      if (e.code == 'invalid-credential' || e.code == 'user-not-found') {
+        try {
+          dev.log('Unified Email Auth: Attempting Sign-Up for new user ($email)', name: 'Auth');
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+            email: email,
+            password: password,
+          );
+          dev.log('Unified Email Auth: Sign-Up Success ($email)', name: 'Auth');
+        } on FirebaseAuthException catch (signUpError) {
+          // もし「既に登録済み」と出た場合は、最初のログイン失敗の原因は「パスワード間違い」だったことが確定する
+          if (signUpError.code == 'email-already-in-use') {
+            dev.log('Unified Email Auth: Password Incorrect for existing user ($email)', name: 'Auth');
+            throw 'パスワードが間違っています。';
+          }
+          dev.log('Unified Email Auth: Sign-Up Failed (${signUpError.code})', name: 'Auth');
+          rethrow;
+        }
+      } else {
+        dev.log('Unified Email Auth: Sign-In Error (${e.code})', name: 'Auth');
+        rethrow;
+      }
     } catch (e) {
-      dev.log('Email Sign-In Failed: $e', name: 'Auth', error: e);
-      rethrow;
-    }
-  }
-
-  Future<void> signUpWithEmail(String email, String password) async {
-    try {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      dev.log('Email Sign-Up Success: $email', name: 'Auth');
-    } catch (e) {
-      dev.log('Email Sign-Up Failed: $e', name: 'Auth', error: e);
+      dev.log('Unified Email Auth: Unknown Error', name: 'Auth', error: e);
       rethrow;
     }
   }

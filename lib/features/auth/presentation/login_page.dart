@@ -14,7 +14,6 @@ class LoginPage extends ConsumerStatefulWidget {
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isLogin = true;
   bool _isLoading = false; // 読み込み状態
 
   @override
@@ -83,8 +82,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F8F8),
       appBar: AppBar(
-        title: Text(_isLogin ? 'ログイン' : '新規登録', 
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: const Text('ログイン', 
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -195,11 +194,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 if (email.isEmpty || password.isEmpty) return;
                 
                 final notifier = ref.read(authNotifierProvider.notifier);
-                if (_isLogin) {
-                  _performAuth(() => notifier.signInWithEmail(email, password));
-                } else {
-                  _performAuth(() => notifier.signUpWithEmail(email, password));
-                }
+                _performAuth(() => notifier.signInOrSignUpWithEmail(email, password));
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: isDark ? Colors.white : Colors.black,
@@ -208,22 +203,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 elevation: 0,
               ),
-              child: Text(
-                _isLogin ? 'ログイン' : 'アカウントを作成',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              child: const Text(
+                'はじめる',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
             ),
 
             const SizedBox(height: 16),
 
-            // Toggle Login/Register
-            TextButton(
-              onPressed: _isLoading ? null : () => setState(() => _isLogin = !_isLogin),
+            // Guide Text
+            Center(
               child: Text(
-                _isLogin ? '新しくアカウントを作成する' : '既にアカウントをお持ちの方はこちら',
+                '入力したアドレスでログインまたは新規登録を行います',
                 style: TextStyle(
-                  color: isDark ? Colors.white54 : Colors.black54,
-                  fontSize: 13,
+                  color: isDark ? Colors.white30 : Colors.black26,
+                  fontSize: 11,
                 ),
               ),
             ),
