@@ -66,32 +66,59 @@ class CustomCharactersNotifier extends _$CustomCharactersNotifier {
 }
 
 @riverpod
+class PresetIconOverrides extends _$PresetIconOverrides {
+  @override
+  Map<String, String> build() {
+    final box = Hive.box('settingsBox');
+    final Map<dynamic, dynamic> raw = box.get('presetIconOverrides', defaultValue: {});
+    return Map<String, String>.from(raw);
+  }
+
+  Future<void> update(String id, String iconPath) async {
+    final box = Hive.box('settingsBox');
+    final newState = {...state, id: iconPath};
+    await box.put('presetIconOverrides', newState);
+    state = newState;
+  }
+}
+
+@riverpod
 class CharacterRepository extends _$CharacterRepository {
   @override
   Character build() {
     final box = Hive.box('settingsBox');
     final String? activeId = box.get('activeCharacterId');
-    final Map<dynamic, dynamic> overrides = box.get('presetIconOverrides', defaultValue: {});
-    
+    // オーバーライドとカスタムリストの両方を監視
+    final overrides = ref.watch(presetIconOverridesProvider);
     final customList = ref.watch(customCharactersNotifierProvider);
-    final allChars = [...Character.presets, ...customList];
+    
+    // 全キャラクターリストを取得
+    final allChars = _getMergedCharacterList(customList, overrides);
 
-    Character activeChar;
     if (activeId == null) {
-      activeChar = allChars.first;
+      return allChars.first;
     } else {
-      activeChar = allChars.firstWhere(
+      return allChars.firstWhere(
         (c) => c.id == activeId,
         orElse: () => allChars.first,
       );
     }
+  }
 
-    // アイコンのオーバーライドがあれば適用
-    if (overrides.containsKey(activeChar.id)) {
-      activeChar = activeChar.copyWith(iconPath: overrides[activeChar.id] as String);
-    }
-
-    return activeChar;
+  /// プリセットとカスタムをマージし、オーバーライドを適用したリストを返す（内部用）
+  List<Character> _getMergedCharacterList(List<Character> customList, Map<String, String> overrides) {
+    // プリセットのうち、カスタムリストに同名IDがないものだけをベースにする
+    final customIds = customList.map((c) => c.id).toSet();
+    final basePresets = Character.presets.where((p) => !customIds.contains(p.id)).toList();
+    
+    final all = [...basePresets, ...customList];
+    
+    return all.map((char) {
+      if (overrides.containsKey(char.id)) {
+        return char.copyWith(iconPath: overrides[char.id]);
+      }
+      return char;
+    }).toList();
   }
 
   void switchCharacter(Character character) {
@@ -102,45 +129,39 @@ class CharacterRepository extends _$CharacterRepository {
 
   /// キャラクターのアイコンを更新（プリセット・カスタム両対応）
   Future<void> updateIcon(String id, String iconPath) async {
-    final box = Hive.box('settingsBox');
-    final customNotifier = ref.read(customCharactersNotifierProvider.notifier);
     final customList = ref.read(customCharactersNotifierProvider);
     final isCustom = customList.any((c) => c.id == id);
 
     if (isCustom) {
-      // カスタムキャラの場合
-      await customNotifier.updateIcon(id, iconPath);
+      await ref.read(customCharactersNotifierProvider.notifier).updateIcon(id, iconPath);
     } else {
-      // プリセットキャラの場合
-      final Map<dynamic, dynamic> overrides = Map.from(box.get('presetIconOverrides', defaultValue: {}));
-      overrides[id] = iconPath;
-      await box.put('presetIconOverrides', overrides);
-      
-      // リストプロバイダーを無効化して再生成を促す
-      ref.invalidate(characterListProvider);
-      
-      // アクティブキャラなら今の状態を更新
-      if (state.id == id) {
-        state = state.copyWith(iconPath: iconPath);
-      }
+      await ref.read(presetIconOverridesProvider.notifier).update(id, iconPath);
+    }
+    
+    // アイコン更新後、現在のアクティブキャラであれば再取得して反映
+    // build() が overrides を watch しているので本来自動で再構築されるが、
+    // 即時性を高めるために現在の state を手動更新または invalidate する。
+    if (state.id == id) {
+      ref.invalidateSelf();
     }
   }
 }
 
 @riverpod
 List<Character> characterList(CharacterListRef ref) {
-  // 変更を監視
+  // 依存関係を明示
   ref.watch(characterRepositoryProvider);
   final customList = ref.watch(customCharactersNotifierProvider);
-  final box = Hive.box('settingsBox');
-  final Map<dynamic, dynamic> overrides = box.get('presetIconOverrides', defaultValue: {});
+  final overrides = ref.watch(presetIconOverridesProvider);
 
-  final allChars = [...Character.presets, ...customList];
+  final customIds = customList.map((c) => c.id).toSet();
+  final basePresets = Character.presets.where((p) => !customIds.contains(p.id)).toList();
   
-  // プリセットのアイコンをオーバーライド
+  final allChars = [...basePresets, ...customList];
+  
   return allChars.map((char) {
     if (overrides.containsKey(char.id)) {
-      return char.copyWith(iconPath: overrides[char.id] as String);
+      return char.copyWith(iconPath: overrides[char.id]);
     }
     return char;
   }).toList();

@@ -6,7 +6,7 @@ part of 'character_repository.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$characterListHash() => r'395a09450a30d133bb3e47e48029661c87830afd';
+String _$characterListHash() => r'4639e00cc51d1b76e26fb4aacd7d0a52f77e8966';
 
 /// See also [characterList].
 @ProviderFor(characterList)
@@ -38,8 +38,25 @@ final customCharactersNotifierProvider = AutoDisposeNotifierProvider<
 );
 
 typedef _$CustomCharactersNotifier = AutoDisposeNotifier<List<Character>>;
+String _$presetIconOverridesHash() =>
+    r'26468779f0d70ca0e0bbfc7b6bf0be2798aebe8d';
+
+/// See also [PresetIconOverrides].
+@ProviderFor(PresetIconOverrides)
+final presetIconOverridesProvider = AutoDisposeNotifierProvider<
+    PresetIconOverrides, Map<String, String>>.internal(
+  PresetIconOverrides.new,
+  name: r'presetIconOverridesProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$presetIconOverridesHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$PresetIconOverrides = AutoDisposeNotifier<Map<String, String>>;
 String _$characterRepositoryHash() =>
-    r'95860ee5c3f0663faf2da246054109a37fceb035';
+    r'fe8325f8df5dfdfff6a6058faf7075b2de70dd18';
 
 /// See also [CharacterRepository].
 @ProviderFor(CharacterRepository)
