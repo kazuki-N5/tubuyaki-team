@@ -7,6 +7,7 @@ import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/features/character/presentation/character_form_page.dart';
 import 'package:tubuyaki/features/auth/presentation/login_page.dart';
+import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -408,6 +409,59 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ],
             ),
 
+            const SizedBox(height: 24),
+            TextButton(
+              onPressed: () async {
+                final confirmed = await showGeneralDialog<bool>(
+                  context: context,
+                  barrierDismissible: true,
+                  barrierLabel: '',
+                  pageBuilder: (context, anim1, anim2) => const SizedBox(),
+                  transitionBuilder: (context, anim1, anim2, child) {
+                    return ScaleTransition(
+                      scale: anim1,
+                      child: AlertDialog(
+                        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        title: const Text('ログアウト'),
+                        content: const Text('ログアウトしてもよろしいですか？', style: TextStyle(fontSize: 14)),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text('キャンセル', style: TextStyle(color: isDark ? Colors.white60 : Colors.black45)),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('ログアウトする', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+                
+                if (confirmed == true) {
+                  await ref.read(authNotifierProvider.notifier).signOut();
+                  if (context.mounted) {
+                     ScaffoldMessenger.of(context).showSnackBar(
+                       const SnackBar(
+                         content: Text('ログアウトしました'),
+                         duration: Duration(seconds: 1),
+                       ),
+                     );
+                  }
+                }
+              },
+              child: Text(
+                'ログアウト',
+                style: TextStyle(
+                  color: isDark ? Colors.white38 : Colors.black38,
+                  fontSize: 12,
+                  decoration: TextDecoration.underline,
+                  decorationColor: isDark ? Colors.white24 : Colors.black12,
+                ),
+              ),
+            ),
             const SizedBox(height: 60),
           ],
         ),
