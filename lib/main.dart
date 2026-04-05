@@ -26,10 +26,8 @@ import 'package:tubuyaki/core/presentation/widgets/admob_banner_ad.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   // Google Sign-In v7+ の初期化
   await GoogleSignIn.instance.initialize();
 
@@ -45,7 +43,9 @@ void main() async {
   // Boxを開く
   await Hive.openBox<Mutter>('mutterBox');
   await Hive.openBox<ChatMessage>('chatBox');
-  await Hive.openBox('settingsBox'); // Character型のみから、Listなど多様な設定を保存できるようにダイナミック型に変更
+  await Hive.openBox(
+    'settingsBox',
+  ); // Character型のみから、Listなど多様な設定を保存できるようにダイナミック型に変更
   await Hive.openBox('appSettingsBox'); // 追加: テーマや通知設定用
   await Hive.openBox<DailySummary>('summaryBox');
 
@@ -69,9 +69,7 @@ class TubuyakiApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('ja', 'JP'),
-      ],
+      supportedLocales: const [Locale('ja', 'JP')],
       locale: const Locale('ja', 'JP'),
       theme: ThemeData(
         useMaterial3: true,
@@ -100,9 +98,13 @@ class TubuyakiApp extends ConsumerWidget {
         builder: (context, ref, child) {
           final authState = ref.watch(authNotifierProvider);
           return authState.when(
-            data: (user) => user != null ? const MainLayoutScreen() : const LoginPage(),
-            loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-            error: (e, s) => const Scaffold(body: Center(child: Text('エラーが発生しました'))),
+            data: (user) =>
+                user != null ? const MainLayoutScreen() : const LoginPage(),
+            loading: () => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
+            error: (e, s) =>
+                const Scaffold(body: Center(child: Text('エラーが発生しました'))),
           );
         },
       ),
@@ -124,8 +126,6 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final viewInsetsBottom = MediaQuery.of(context).viewInsets.bottom;
-    final showBottomNav = viewInsetsBottom == 0;
 
     return Scaffold(
       resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを固定（背景の伸縮を防止）
@@ -152,7 +152,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
               ),
             ),
           ),
-          
+
           // 下部の広告とナビゲーション (オーバーレイ)
           Positioned(
             left: 0,
@@ -164,25 +164,40 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                 // 広告バナーをナビゲーションの上に表示
                 const AdMobBannerAd(),
                 // ボトムナビゲーションバー
-                if (showBottomNav)
-                  BottomNavigationBar(
-                    currentIndex: _currentIndex,
-                    onTap: (index) {
-                      _pageController.jumpToPage(index);
-                    },
-                    items: const [
-                      BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: '履歴'),
-                      BottomNavigationBarItem(icon: Icon(Icons.edit_note), label: '記録'),
-                      BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: '対話'),
-                      BottomNavigationBarItem(icon: Icon(Icons.nightlight_round), label: 'まとめ'),
-                      BottomNavigationBarItem(icon: Icon(Icons.settings), label: '設定'),
-                    ],
-                    selectedItemColor: isDark ? Colors.white : Colors.black,
-                    unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
-                    backgroundColor: isDark ? Colors.black : Colors.white,
-                    elevation: 0,
-                    type: BottomNavigationBarType.fixed,
-                  ),
+                // ボトムナビゲーションバー
+                BottomNavigationBar(
+                  currentIndex: _currentIndex,
+                  onTap: (index) {
+                    _pageController.jumpToPage(index);
+                  },
+                  items: const [
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.calendar_month),
+                      label: '履歴',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.edit_note),
+                      label: '記録',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.chat_bubble_outline),
+                      label: '対話',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.nightlight_round),
+                      label: 'まとめ',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.settings),
+                      label: '設定',
+                    ),
+                  ],
+                  selectedItemColor: isDark ? Colors.white : Colors.black,
+                  unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
+                  backgroundColor: isDark ? Colors.black : Colors.white,
+                  elevation: 0,
+                  type: BottomNavigationBarType.fixed,
+                ),
               ],
             ),
           ),
@@ -191,4 +206,3 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     );
   }
 }
-

@@ -240,7 +240,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 // キーボード表示時はその高さ分パディング + 広告バナー分(50)
                 // キーボード非表示時は 広告バナー分(50) + ボトムナビゲーション分(~80)
                 padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom + (MediaQuery.of(context).viewInsets.bottom == 0 ? 110 : 8),
+                  bottom: (MediaQuery.of(context).viewInsets.bottom + 8) > 110
+                      ? (MediaQuery.of(context).viewInsets.bottom + 8)
+                      : 110,
                 ),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

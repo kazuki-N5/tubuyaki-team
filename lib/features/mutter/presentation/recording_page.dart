@@ -224,7 +224,10 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
                 right: 16.0,
                 top: 16.0,
                 // キーボード分 + 広告/ナビ分(キーボードなし時+110)
-                bottom: 16.0 + MediaQuery.of(context).viewInsets.bottom + (MediaQuery.of(context).viewInsets.bottom == 0 ? 110 : 8),
+                bottom: 16.0 +
+                    ((MediaQuery.of(context).viewInsets.bottom + 8) > 110
+                        ? (MediaQuery.of(context).viewInsets.bottom + 8)
+                        : 110),
               ),
               child: Row(
                 children: [
