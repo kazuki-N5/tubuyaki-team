@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:intl/intl.dart';
-import '../../../core/services/ai_service.dart';
-import '../../mutter/data/mutter_repository.dart';
-import '../../character/data/character_repository.dart';
-import '../data/summary_repository.dart';
-import '../domain/daily_summary.dart';
+import 'ai_service.dart';
+import '../../features/mutter/data/mutter_repository.dart';
+import '../../features/character/data/character_repository.dart';
+import '../../features/summary/data/summary_repository.dart';
+import '../../features/summary/domain/daily_summary.dart';
 
-part 'summary_service.g.dart';
+part 'summary_ai_service.g.dart';
 
 @riverpod
 class SummaryService extends _$SummaryService {

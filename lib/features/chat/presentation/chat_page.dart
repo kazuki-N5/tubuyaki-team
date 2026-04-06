@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/chat/data/chat_repository.dart';
-import 'package:tubuyaki/features/chat/application/chat_service.dart';
+import 'package:tubuyaki/core/ai/chat_ai_service.dart';
 
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key});

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'summary_service.dart';
+part of 'summary_ai_service.dart';
 
 // **************************************************************************
 // RiverpodGenerator

@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:tubuyaki/core/presentation/widgets/animated_background.dart';
-import 'package:tubuyaki/core/services/ai_service.dart';
+import 'package:tubuyaki/core/ai/ai_service.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 

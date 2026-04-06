@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../application/summary_service.dart';
+import 'package:tubuyaki/core/ai/summary_ai_service.dart';
 import '../data/summary_repository.dart';
 import '../domain/daily_summary.dart';
 
