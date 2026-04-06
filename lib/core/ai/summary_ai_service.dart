@@ -1,4 +1,4 @@
-import 'dart:developer' as dev;
+import 'dart:developer';
 import 'dart:convert';
 import 'package:dart_openai/dart_openai.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -67,7 +67,7 @@ $mutterList
 """;
 
       // デバッグログ
-      dev.log("--- SUMMARY PROMPT ---\n$prompt", name: 'AI_SUMMARY_PROMPT');
+      log("--- SUMMARY PROMPT ---\n$prompt", name: 'AI_SUMMARY_PROMPT');
 
       final response = await OpenAI.instance.chat.create(
         model: config.modelName,
@@ -80,7 +80,7 @@ $mutterList
       );
 
       final text = response.choices.first.message.content?.first.text;
-      dev.log("--- SUMMARY RESPONSE ---\n$text", name: 'AI_SUMMARY_RESPONSE');
+      log("--- SUMMARY RESPONSE ---\n$text", name: 'AI_SUMMARY_RESPONSE');
 
       if (text != null) {
         // Markdownブロックなどが含まれる場合に備えてJSON部分を抽出
@@ -100,7 +100,7 @@ $mutterList
       }
 
     } catch (e) {
-      dev.log("Summary Generation Error: $e");
+      log("Summary Generation Error: $e");
       rethrow;
     } finally {
       state = false;
