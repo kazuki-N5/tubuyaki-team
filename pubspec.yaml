@@ -58,6 +58,7 @@ dependencies:
   firebase_core: ^3.4.0
   icons_plus: ^5.0.0
   flutter_svg: ^2.2.4
+  dart_openai: ^6.1.1
 
 dev_dependencies:
   flutter_test:

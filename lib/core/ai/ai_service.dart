@@ -1,33 +1,42 @@
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:dart_openai/dart_openai.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ai_service.g.dart';
 
-// 設定用のクラス
-class GeminiConfig {
+// 共通設定用のクラス
+class AIConfig {
   final String apiKey;
   final String modelName;
-  GeminiConfig({required this.apiKey, required this.modelName});
+  final String baseUrl;
+  AIConfig({required this.apiKey, required this.modelName, required this.baseUrl});
 }
 
 @riverpod
-GeminiConfig geminiConfig(GeminiConfigRef ref) {
-    return GeminiConfig(
-      apiKey: 'AIzaSyDUMMY_GEMINI_API_KEY',
-      modelName: 'gemini-2.5-flash',
+AIConfig aiConfig(AiConfigRef ref) {
+    return AIConfig(
+      apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
+      modelName: 'deepseek-chat', // V3 (Non-thinking) はこのモデル名でアクセスします
+      baseUrl: 'https://api.deepseek.com',
     );
 }
 
-/// Gemini API サービス
+/// DeepSeek (OpenAI 互換) クライアントの初期化と取得
 @riverpod
-class AIService extends _$AIService {
+OpenAI deepSeekClient(DeepSeekClientRef ref) {
+  final config = ref.watch(aiConfigProvider);
+  
+  OpenAI.apiKey = config.apiKey;
+  OpenAI.baseUrl = config.baseUrl;
+  
+  return OpenAI.instance;
+}
+
+// 移行期間中の互換性のため Gemini 側も残すが、基本は DeepSeek を使用
+@riverpod
+class GeminiConfigOld extends _$GeminiConfigOld {
   @override
-  GenerativeModel build() {
-    final config = ref.watch(geminiConfigProvider);
-    
-    return GenerativeModel(
-      model: config.modelName,
-      apiKey: config.apiKey,
-    );
-  }
+  Map<String, String> build() => {
+    'apiKey': 'AIzaSyDUMMY_GEMINI_API_KEY',
+    'modelName': 'gemini-1.5-flash',
+  };
 }

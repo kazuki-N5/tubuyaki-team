@@ -1,6 +1,6 @@
 import 'dart:developer' as dev;
 import 'dart:convert';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:dart_openai/dart_openai.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:intl/intl.dart';
 import 'ai_service.dart';
@@ -35,7 +35,8 @@ class SummaryService extends _$SummaryService {
       }
 
       final character = ref.read(characterRepositoryProvider);
-      final config = ref.read(geminiConfigProvider);
+      final config = ref.read(aiConfigProvider);
+      ref.read(deepSeekClientProvider);
       
       // --- プロンプト構築 ---
       final mutterList = todayMutters.map((m) => "- ${m.content}").join("\n");
@@ -53,7 +54,7 @@ class SummaryService extends _$SummaryService {
 $mutterList
 
 【出力形式】
-必ず以下のJSON形式でのみ出力してください。他の説明文は不要です。
+必ず以下のJSON形式でのみ出力してください。
 {
   "summary": "（手紙形式のメッセージ）",
   "emotions": {
@@ -65,17 +66,21 @@ $mutterList
 }
 """;
 
-      final model = GenerativeModel(
+      final response = await OpenAI.instance.chat.create(
         model: config.modelName,
-        apiKey: config.apiKey,
+        messages: [
+          OpenAIChatCompletionChoiceMessageModel(
+            role: OpenAIChatMessageRole.user,
+            content: [OpenAIChatCompletionChoiceMessageContentItemModel.text(prompt)],
+          ),
+        ],
       );
 
-      final response = await model.generateContent([Content.text(prompt)]);
-      final text = response.text;
+      final text = response.choices.first.message.content?.first.text;
       dev.log("Summary Result: $text");
 
       if (text != null) {
-        // JSON部分を抽出
+        // Markdownブロックなどが含まれる場合に備えてJSON部分を抽出
         final jsonMatch = RegExp(r"\{[\s\S]*\}").firstMatch(text);
         if (jsonMatch != null) {
           final jsonMap = json.decode(jsonMatch.group(0)!) as Map<String, dynamic>;
@@ -92,6 +97,7 @@ $mutterList
       }
 
     } catch (e) {
+      dev.log("Summary Generation Error: $e");
       rethrow;
     } finally {
       state = false;
