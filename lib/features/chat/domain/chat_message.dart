@@ -14,5 +14,6 @@ class ChatMessage with _$ChatMessage {
     @HiveField(3) @Default('') String characterId,
   }) = _ChatMessage;
 
-  factory ChatMessage.fromJson(Map<String, dynamic> json) => _$ChatMessageFromJson(json);
+  factory ChatMessage.fromJson(Map<String, dynamic> json) =>
+      _$ChatMessageFromJson(json);
 }
