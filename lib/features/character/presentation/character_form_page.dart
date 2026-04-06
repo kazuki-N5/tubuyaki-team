@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:dart_openai/dart_openai.dart';
 import 'package:tubuyaki/core/presentation/widgets/animated_background.dart';
 import 'package:tubuyaki/core/ai/ai_service.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
@@ -247,12 +247,34 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
 ''';
 
     try {
-      final model = ref.read(aIServiceProvider);
-      final response = await model.generateContent([
-        Content.text('$systemPrompt\n\nユーザーメッセージ: $text'),
-      ]);
+      // DeepSeekの初期化を確実にする
+      ref.read(aiConfigProvider);
 
-      final aiMsg = response.text ?? 'ごめん、ちょっと考えがまとまらなくなっちゃった。';
+      final response = await OpenAI.instance.chat.create(
+        model: 'deepseek-chat',
+        messages: [
+          OpenAIChatCompletionChoiceMessageModel(
+            role: OpenAIChatMessageRole.system,
+            content: [
+              OpenAIChatCompletionChoiceMessageContentItemModel.text(
+                systemPrompt,
+              ),
+            ],
+          ),
+          OpenAIChatCompletionChoiceMessageModel(
+            role: OpenAIChatMessageRole.user,
+            content: [
+              OpenAIChatCompletionChoiceMessageContentItemModel.text(
+                text,
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final aiMsg =
+          response.choices.first.message.content?.map((e) => e.text).join('') ??
+              'ごめん、ちょっと考えがまとまらなくなっちゃった。';
 
       if (mounted) {
         setState(() {
