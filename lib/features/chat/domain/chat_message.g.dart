@@ -20,19 +20,22 @@ class ChatMessageAdapter extends TypeAdapter<_$ChatMessageImpl> {
       text: fields[0] as String,
       createdAt: fields[1] as DateTime,
       isFromUser: fields[2] as bool,
+      characterId: fields[3] as String,
     );
   }
 
   @override
   void write(BinaryWriter writer, _$ChatMessageImpl obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(4)
       ..writeByte(0)
       ..write(obj.text)
       ..writeByte(1)
       ..write(obj.createdAt)
       ..writeByte(2)
-      ..write(obj.isFromUser);
+      ..write(obj.isFromUser)
+      ..writeByte(3)
+      ..write(obj.characterId);
   }
 
   @override
@@ -55,6 +58,7 @@ _$ChatMessageImpl _$$ChatMessageImplFromJson(Map<String, dynamic> json) =>
       text: json['text'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
       isFromUser: json['isFromUser'] as bool? ?? true,
+      characterId: json['characterId'] as String? ?? '',
     );
 
 Map<String, dynamic> _$$ChatMessageImplToJson(_$ChatMessageImpl instance) =>
@@ -62,4 +66,5 @@ Map<String, dynamic> _$$ChatMessageImplToJson(_$ChatMessageImpl instance) =>
       'text': instance.text,
       'createdAt': instance.createdAt.toIso8601String(),
       'isFromUser': instance.isFromUser,
+      'characterId': instance.characterId,
     };

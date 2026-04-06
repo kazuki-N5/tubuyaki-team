@@ -11,6 +11,7 @@ class ChatMessage with _$ChatMessage {
     @HiveField(0) required String text,
     @HiveField(1) required DateTime createdAt,
     @HiveField(2) @Default(true) bool isFromUser,
+    @HiveField(3) @Default('') String characterId,
   }) = _ChatMessage;
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => _$ChatMessageFromJson(json);
