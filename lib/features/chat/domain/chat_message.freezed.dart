@@ -27,7 +27,7 @@ mixin _$ChatMessage {
   @HiveField(2)
   bool get isFromUser => throw _privateConstructorUsedError;
   @HiveField(3)
-  String get characterId => throw _privateConstructorUsedError;
+  String? get characterId => throw _privateConstructorUsedError;
 
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
   @JsonKey(ignore: true)
@@ -45,7 +45,7 @@ abstract class $ChatMessageCopyWith<$Res> {
       {@HiveField(0) String text,
       @HiveField(1) DateTime createdAt,
       @HiveField(2) bool isFromUser,
-      @HiveField(3) String characterId});
+      @HiveField(3) String? characterId});
 }
 
 /// @nodoc
@@ -64,7 +64,7 @@ class _$ChatMessageCopyWithImpl<$Res, $Val extends ChatMessage>
     Object? text = null,
     Object? createdAt = null,
     Object? isFromUser = null,
-    Object? characterId = null,
+    Object? characterId = freezed,
   }) {
     return _then(_value.copyWith(
       text: null == text
@@ -79,10 +79,10 @@ class _$ChatMessageCopyWithImpl<$Res, $Val extends ChatMessage>
           ? _value.isFromUser
           : isFromUser // ignore: cast_nullable_to_non_nullable
               as bool,
-      characterId: null == characterId
+      characterId: freezed == characterId
           ? _value.characterId
           : characterId // ignore: cast_nullable_to_non_nullable
-              as String,
+              as String?,
     ) as $Val);
   }
 }
@@ -99,7 +99,7 @@ abstract class _$$ChatMessageImplCopyWith<$Res>
       {@HiveField(0) String text,
       @HiveField(1) DateTime createdAt,
       @HiveField(2) bool isFromUser,
-      @HiveField(3) String characterId});
+      @HiveField(3) String? characterId});
 }
 
 /// @nodoc
@@ -116,7 +116,7 @@ class __$$ChatMessageImplCopyWithImpl<$Res>
     Object? text = null,
     Object? createdAt = null,
     Object? isFromUser = null,
-    Object? characterId = null,
+    Object? characterId = freezed,
   }) {
     return _then(_$ChatMessageImpl(
       text: null == text
@@ -131,10 +131,10 @@ class __$$ChatMessageImplCopyWithImpl<$Res>
           ? _value.isFromUser
           : isFromUser // ignore: cast_nullable_to_non_nullable
               as bool,
-      characterId: null == characterId
+      characterId: freezed == characterId
           ? _value.characterId
           : characterId // ignore: cast_nullable_to_non_nullable
-              as String,
+              as String?,
     ));
   }
 }
@@ -147,7 +147,7 @@ class _$ChatMessageImpl implements _ChatMessage {
       {@HiveField(0) required this.text,
       @HiveField(1) required this.createdAt,
       @HiveField(2) this.isFromUser = true,
-      @HiveField(3) this.characterId = ''});
+      @HiveField(3) this.characterId});
 
   factory _$ChatMessageImpl.fromJson(Map<String, dynamic> json) =>
       _$$ChatMessageImplFromJson(json);
@@ -163,9 +163,8 @@ class _$ChatMessageImpl implements _ChatMessage {
   @HiveField(2)
   final bool isFromUser;
   @override
-  @JsonKey()
   @HiveField(3)
-  final String characterId;
+  final String? characterId;
 
   @override
   String toString() {
@@ -210,7 +209,7 @@ abstract class _ChatMessage implements ChatMessage {
       {@HiveField(0) required final String text,
       @HiveField(1) required final DateTime createdAt,
       @HiveField(2) final bool isFromUser,
-      @HiveField(3) final String characterId}) = _$ChatMessageImpl;
+      @HiveField(3) final String? characterId}) = _$ChatMessageImpl;
 
   factory _ChatMessage.fromJson(Map<String, dynamic> json) =
       _$ChatMessageImpl.fromJson;
@@ -226,7 +225,7 @@ abstract class _ChatMessage implements ChatMessage {
   bool get isFromUser;
   @override
   @HiveField(3)
-  String get characterId;
+  String? get characterId;
   @override
   @JsonKey(ignore: true)
   _$$ChatMessageImplCopyWith<_$ChatMessageImpl> get copyWith =>

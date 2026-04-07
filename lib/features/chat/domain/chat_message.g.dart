@@ -20,7 +20,7 @@ class ChatMessageAdapter extends TypeAdapter<_$ChatMessageImpl> {
       text: fields[0] as String,
       createdAt: fields[1] as DateTime,
       isFromUser: fields[2] as bool,
-      characterId: fields[3] as String,
+      characterId: fields[3] as String?,
     );
   }
 
@@ -58,7 +58,7 @@ _$ChatMessageImpl _$$ChatMessageImplFromJson(Map<String, dynamic> json) =>
       text: json['text'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
       isFromUser: json['isFromUser'] as bool? ?? true,
-      characterId: json['characterId'] as String? ?? '',
+      characterId: json['characterId'] as String?,
     );
 
 Map<String, dynamic> _$$ChatMessageImplToJson(_$ChatMessageImpl instance) =>
