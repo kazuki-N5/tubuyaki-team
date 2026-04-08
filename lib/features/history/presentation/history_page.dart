@@ -565,26 +565,28 @@ class _HistorySummaryCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.auto_awesome, color: Colors.grey, size: 20),
+              const Icon(Icons.auto_awesome, color: Colors.grey, size: 16),
               const SizedBox(width: 8),
               Text(
                 '今日の日記',
                 style: TextStyle(
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white70 : Colors.black87,
+                  color: isDark ? Colors.white38 : Colors.black54,
                 ),
               ),
             ],
@@ -594,13 +596,95 @@ class _HistorySummaryCard extends StatelessWidget {
             summary.content,
             style: TextStyle(
               fontSize: 15,
-              height: 1.6,
+              height: 1.8,
               color: isDark ? Colors.white.withOpacity(0.9) : Colors.black87,
-              fontStyle: FontStyle.italic,
+              fontFamily: 'NotoSansJP',
             ),
           ),
+          const SizedBox(height: 20),
+          Divider(height: 30, color: isDark ? Colors.white10 : Colors.black12),
+          
+          // 感情グラフ
+          Center(
+            child: Text('今日のあなたの感情', 
+              style: TextStyle(
+                fontSize: 13, 
+                fontWeight: FontWeight.bold, 
+                color: isDark ? Colors.white38 : Colors.black54
+              )),
+          ),
+          const SizedBox(height: 16),
+          _buildEmotionChart(summary.emotionScores, isDark),
         ],
       ),
+    );
+  }
+
+  Widget _buildEmotionChart(Map<String, double> scores, bool isDark) {
+    final Map<String, Color> emotionColors = {
+      'positive': isDark ? Colors.tealAccent.shade400 : Colors.tealAccent.shade700,
+      'negative': isDark ? Colors.redAccent.shade100 : Colors.redAccent,
+    };
+    
+    final Map<String, String> emotionLabels = {
+      'positive': 'ポジティブ',
+      'negative': 'ネガティブ',
+    };
+
+    return Column(
+      children: scores.entries.map((entry) {
+        final color = emotionColors[entry.key] ?? Colors.grey;
+        final label = emotionLabels[entry.key] ?? entry.key;
+        final score = entry.value;
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4.0),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 70, 
+                child: Text(label, 
+                  style: TextStyle(fontSize: 11, color: isDark ? Colors.white38 : Colors.black54)
+                )
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Container(
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withAlpha(30),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: (score / 100).clamp(0.0, 1.0),
+                      child: Container(
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 35, 
+                child: Text('${score.toInt()}%', 
+                  style: TextStyle(
+                    fontSize: 10, 
+                    fontWeight: FontWeight.bold, 
+                    color: isDark ? Colors.white38 : Colors.black54
+                  )
+                )
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 }
