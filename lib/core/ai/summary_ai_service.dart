@@ -91,6 +91,7 @@ $mutterList
             content: [OpenAIChatCompletionChoiceMessageContentItemModel.text(prompt)],
           ),
         ],
+        temperature: 1.0,
       );
 
       final message = response.choices.first.message;
