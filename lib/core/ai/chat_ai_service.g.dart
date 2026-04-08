@@ -6,7 +6,7 @@ part of 'chat_ai_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$chatServiceHash() => r'c990a2c425c961a59d91a18bf6ee1f9ea73cedcd';
+String _$chatServiceHash() => r'6c7adc0d6e53757b8ff4b1ebd23fe3d209ff0cf8';
 
 /// See also [ChatService].
 @ProviderFor(ChatService)

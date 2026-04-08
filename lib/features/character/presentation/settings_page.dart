@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tubuyaki/core/ai/ai_service.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
@@ -525,6 +526,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 const Divider(height: 1),
                 _buildSettingsTile(
+                  icon: Icons.auto_awesome,
+                  title: 'AIモデル',
+                  trailing: Text(
+                    ref.watch(chatModelProvider).label,
+                    style: TextStyle(
+                      color: isDark ? Colors.white60 : Colors.black54,
+                      fontSize: 14,
+                    ),
+                  ),
+                  onTap: () => _showModelSelector(context, ref),
+                ),
+                const Divider(height: 1),
+                _buildSettingsTile(
                   icon: Icons.notifications_active,
                   title: 'ふり返り通知',
                   trailing: Switch(
@@ -729,6 +743,29 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       title: Text(title, style: const TextStyle(fontSize: 15)),
       trailing: trailing ?? const Icon(Icons.chevron_right, size: 18),
       onTap: onTap,
+    );
+  }
+
+  void _showModelSelector(BuildContext context, WidgetRef ref) {
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: const Text('使用するAIモデルを選択'),
+        actions: ChatModel.values.map((model) {
+          return CupertinoActionSheetAction(
+            onPressed: () {
+              ref.read(chatModelProvider.notifier).setChatModel(model);
+              Navigator.pop(context);
+            },
+            child: Text(model.label),
+          );
+        }).toList(),
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(context),
+          isDestructiveAction: true,
+          child: const Text('キャンセル'),
+        ),
+      ),
     );
   }
 

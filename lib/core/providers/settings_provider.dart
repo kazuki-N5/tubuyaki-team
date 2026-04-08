@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import '../ai/ai_service.dart';
 
 // テーマ設定のプロバイダー
 final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
@@ -22,6 +23,31 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
     state = mode;
     final box = Hive.box('appSettingsBox');
     box.put('themeMode', mode.index);
+  }
+}
+
+// チャットモデル設定のプロバイダー
+final chatModelProvider = StateNotifierProvider<ChatModelNotifier, ChatModel>((ref) {
+  return ChatModelNotifier();
+});
+
+class ChatModelNotifier extends StateNotifier<ChatModel> {
+  ChatModelNotifier() : super(ChatModel.deepSeek) {
+    _loadModel();
+  }
+
+  void _loadModel() {
+    final box = Hive.box('appSettingsBox');
+    final modelName = box.get('chatModel', defaultValue: ChatModel.deepSeek.name);
+    state = ChatModel.values.firstWhere(
+      (m) => m.name == modelName,
+      orElse: () => ChatModel.deepSeek,
+    );
+  }
+
+  void setChatModel(ChatModel model) {
+    state = model;
+    Hive.box('appSettingsBox').put('chatModel', model.name);
   }
 }
 

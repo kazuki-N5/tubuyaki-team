@@ -1,7 +1,28 @@
 import 'package:dart_openai/dart_openai.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
+import '../providers/settings_provider.dart';
 
 part 'ai_service.g.dart';
+
+enum ChatModel {
+  deepSeek,
+  gemini,
+  glm,
+}
+
+extension ChatModelX on ChatModel {
+  String get label {
+    switch (this) {
+      case ChatModel.deepSeek:
+        return 'DeepSeek-V3';
+      case ChatModel.gemini:
+        return 'Gemini 1.5 Flash-Lite';
+      case ChatModel.glm:
+        return 'GLM-4.7';
+    }
+  }
+}
 
 // 共通設定用のクラス
 class AIConfig {
@@ -13,30 +34,49 @@ class AIConfig {
 
 @riverpod
 AIConfig aiConfig(AiConfigRef ref) {
-    return AIConfig(
-      apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
-      modelName: 'deepseek-chat', // V3 (Non-thinking) はこのモデル名でアクセスします
-      baseUrl: 'https://api.deepseek.com',
-    );
+  final selectedModel = ref.watch(chatModelProvider);
+  
+  switch (selectedModel) {
+    case ChatModel.deepSeek:
+      return AIConfig(
+        apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
+        modelName: 'deepseek-chat',
+        baseUrl: 'https://api.deepseek.com',
+      );
+    case ChatModel.gemini:
+      return AIConfig(
+        apiKey: 'AIzaSyDUMMY_GEMINI_API_KEY',
+        modelName: 'gemini-1.5-flash-lite-001',
+        baseUrl: '', // Gemini uses google_generative_ai
+      );
+    case ChatModel.glm:
+      return AIConfig(
+        apiKey: 'DUMMY_GLM_API_KEY.DUMMY',
+        modelName: 'glm-4',
+        baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+      );
+  }
 }
 
-/// DeepSeek (OpenAI 互換) クライアントの初期化と取得
+/// OpenAI 互換クライアント (DeepSeek, GLM用) の初期化と取得
 @riverpod
-OpenAI deepSeekClient(DeepSeekClientRef ref) {
+OpenAI openAiClient(OpenAiClientRef ref) {
   final config = ref.watch(aiConfigProvider);
   
   OpenAI.apiKey = config.apiKey;
-  OpenAI.baseUrl = config.baseUrl;
+  if (config.baseUrl.isNotEmpty) {
+    OpenAI.baseUrl = config.baseUrl;
+  }
   
   return OpenAI.instance;
 }
 
-// 移行期間中の互換性のため Gemini 側も残すが、基本は DeepSeek を使用
+/// Gemini クライアントの取得
 @riverpod
-class GeminiConfigOld extends _$GeminiConfigOld {
-  @override
-  Map<String, String> build() => {
-    'apiKey': 'AIzaSyDUMMY_GEMINI_API_KEY',
-    'modelName': 'gemini-1.5-flash',
-  };
+GenerativeModel geminiClient(GeminiClientRef ref) {
+  final config = ref.watch(aiConfigProvider);
+  return GenerativeModel(
+    model: config.modelName,
+    apiKey: config.apiKey,
+  );
 }

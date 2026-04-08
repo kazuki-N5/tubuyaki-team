@@ -6,7 +6,7 @@ part of 'ai_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$aiConfigHash() => r'e98cf4498a69b999aae575295ecb02caab36bd08';
+String _$aiConfigHash() => r'ab3f30bd2b010e437f6b00fac78ba94d4c8ef633';
 
 /// See also [aiConfig].
 @ProviderFor(aiConfig)
@@ -20,38 +20,37 @@ final aiConfigProvider = AutoDisposeProvider<AIConfig>.internal(
 );
 
 typedef AiConfigRef = AutoDisposeProviderRef<AIConfig>;
-String _$deepSeekClientHash() => r'3500541d483b23885a80ecc0f79dc59034ab9eea';
+String _$openAiClientHash() => r'284f6f853e0d50c32528971a508a6176f4f08994';
 
-/// DeepSeek (OpenAI 互換) クライアントの初期化と取得
+/// OpenAI 互換クライアント (DeepSeek, GLM用) の初期化と取得
 ///
-/// Copied from [deepSeekClient].
-@ProviderFor(deepSeekClient)
-final deepSeekClientProvider = AutoDisposeProvider<OpenAI>.internal(
-  deepSeekClient,
-  name: r'deepSeekClientProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$deepSeekClientHash,
+/// Copied from [openAiClient].
+@ProviderFor(openAiClient)
+final openAiClientProvider = AutoDisposeProvider<OpenAI>.internal(
+  openAiClient,
+  name: r'openAiClientProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$openAiClientHash,
   dependencies: null,
   allTransitiveDependencies: null,
 );
 
-typedef DeepSeekClientRef = AutoDisposeProviderRef<OpenAI>;
-String _$geminiConfigOldHash() => r'67affbf2dcb11ba46f9eabbb9c4cdc96b7ae3c70';
+typedef OpenAiClientRef = AutoDisposeProviderRef<OpenAI>;
+String _$geminiClientHash() => r'befb003fc44d5449068bf018d8c44f68f0d36091';
 
-/// See also [GeminiConfigOld].
-@ProviderFor(GeminiConfigOld)
-final geminiConfigOldProvider =
-    AutoDisposeNotifierProvider<GeminiConfigOld, Map<String, String>>.internal(
-  GeminiConfigOld.new,
-  name: r'geminiConfigOldProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$geminiConfigOldHash,
+/// Gemini クライアントの取得
+///
+/// Copied from [geminiClient].
+@ProviderFor(geminiClient)
+final geminiClientProvider = AutoDisposeProvider<GenerativeModel>.internal(
+  geminiClient,
+  name: r'geminiClientProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$geminiClientHash,
   dependencies: null,
   allTransitiveDependencies: null,
 );
 
-typedef _$GeminiConfigOld = AutoDisposeNotifier<Map<String, String>>;
+typedef GeminiClientRef = AutoDisposeProviderRef<GenerativeModel>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member
