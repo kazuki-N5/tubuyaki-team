@@ -52,12 +52,7 @@ class SummaryService extends _$SummaryService {
             ),
             OpenAIFunctionProperty.integer(
               name: 'positive_score',
-              description: '一日のポジティブ度の割合 (0-100)。positive_score + negative_score = 100 となるようにしてください。',
-              isRequired: true,
-            ),
-            OpenAIFunctionProperty.integer(
-              name: 'negative_score',
-              description: '一日のネガティブ度の割合 (0-100)。positive_score + negative_score = 100 となるようにしてください。',
+              description: '一日のポジティブ度の割合 (0-100)。残りの割合は自動的にネガティブ度として計算されます。',
               isRequired: true,
             ),
           ],
@@ -106,10 +101,13 @@ $mutterList
           final summary = DailySummary(
             content: jsonMap['summary'] as String? ?? "今日もお疲れ様。",
             date: now,
-            emotionScores: {
-              'positive': (jsonMap['positive_score'] as num?)?.toDouble() ?? 50.0,
-              'negative': (jsonMap['negative_score'] as num?)?.toDouble() ?? 50.0,
-            },
+            emotionScores: (() {
+              final pos = (jsonMap['positive_score'] as num?)?.toDouble() ?? 50.0;
+              return {
+                'positive': pos,
+                'negative': (100.0 - pos).clamp(0.0, 100.0),
+              };
+            })(),
           );
 
           // 保存
