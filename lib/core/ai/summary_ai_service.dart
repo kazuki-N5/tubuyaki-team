@@ -79,7 +79,10 @@ $mutterList
       final response = await OpenAI.instance.chat.create(
         model: config.modelName,
         tools: [tool],
-        toolChoice: "auto",
+        toolChoice: {
+          "type": "function",
+          "function": {"name": "save_daily_summary"},
+        },
         messages: [
           OpenAIChatCompletionChoiceMessageModel(
             role: OpenAIChatMessageRole.user,
