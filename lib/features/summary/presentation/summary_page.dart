@@ -46,7 +46,7 @@ class SummaryPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildSummaryContent(context, summary, isDark),
+                  _buildSummaryContent(context, summary, isDark, ref, isLoading),
                   if (isLoading)
                     const Center(
                       child: Padding(
@@ -66,14 +66,8 @@ class SummaryPage extends ConsumerWidget {
     bool isLoading,
     bool isDark,
   ) {
-    final now = DateTime.now();
-    final targetHour = 20; // 20:00 (8 PM)
-    final targetTime = DateTime(now.year, now.month, now.day, targetHour);
-    final isAllowed = now.isAfter(targetTime);
-
-    // Calculate hours remaining (rounded up)
-    final diff = targetTime.difference(now);
-    final hoursRemaining = (diff.inMinutes / 60).ceil();
+    // デバッグ・テストのため、時間制限を解除（何回でも押せるように）
+    const isAllowed = true;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -111,21 +105,17 @@ class SummaryPage extends ConsumerWidget {
             ),
           ),
         ),
-        if (!isAllowed) ...[
-          const SizedBox(height: 12),
-          Text(
-            'あと $hoursRemaining 時間後に押せます',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white38 : Colors.black38,
-            ),
-          ),
-        ],
       ],
     );
   }
 
-  Widget _buildSummaryContent(BuildContext context, DailySummary summary, bool isDark) {
+  Widget _buildSummaryContent(
+    BuildContext context, 
+    DailySummary summary, 
+    bool isDark,
+    WidgetRef ref,
+    bool isLoading,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -184,11 +174,19 @@ class SummaryPage extends ConsumerWidget {
         // 再生成ボタン
         Center(
           child: TextButton.icon(
-            onPressed: () async {
-              // ... generate new one
+            onPressed: isLoading ? null : () async {
+              try {
+                await ref.read(summaryServiceProvider.notifier).generateSummary();
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(e.toString())),
+                  );
+                }
+              }
             },
             icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('まとめを再生成する', style: TextStyle(fontSize: 12)),
+            label: Text(isLoading ? '生成中...' : 'まとめを再生成する', style: const TextStyle(fontSize: 12)),
             style: TextButton.styleFrom(foregroundColor: isDark ? Colors.white24 : Colors.grey),
           ),
         ),

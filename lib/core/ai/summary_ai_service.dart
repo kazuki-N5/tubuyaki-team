@@ -18,16 +18,18 @@ class SummaryService extends _$SummaryService {
   /// 今日の「まとめ」を作成する
   Future<void> generateSummary() async {
     state = true;
-    
+
     try {
       final now = DateTime.now();
       final todayStr = DateFormat('yyyy-MM-dd').format(now);
-      
+
       // 今日のつぶやきを取得
       final allMutters = ref.read(mutterRepositoryProvider);
-      final todayMutters = allMutters.where((m) => 
-        DateFormat('yyyy-MM-dd').format(m.createdAt) == todayStr
-      ).toList();
+      final todayMutters = allMutters
+          .where(
+            (m) => DateFormat('yyyy-MM-dd').format(m.createdAt) == todayStr,
+          )
+          .toList();
 
       if (todayMutters.isEmpty) {
         throw Exception('今日のつぶやきがまだありません。');
@@ -35,7 +37,7 @@ class SummaryService extends _$SummaryService {
 
       final config = ref.read(aiConfigProvider);
       ref.read(deepSeekClientProvider);
-      
+
       // --- プロンプト構築 ---
       final mutterList = todayMutters.map((m) => "- ${m.content}").join("\n");
 
@@ -59,7 +61,8 @@ class SummaryService extends _$SummaryService {
         ),
       );
 
-      final prompt = """
+      final prompt =
+          """
 あなたは、ユーザーの一日のつぶやきを冷静かつ的確に分析し、集約するアシスタントです。
 
 以下のユーザーの「生のつぶやき」ログを読み、ユーザーが今日一日をどのように過ごし、何を感じ、どのような心の揺らぎの中にいたのかを深く察してください。
@@ -86,7 +89,9 @@ $mutterList
         messages: [
           OpenAIChatCompletionChoiceMessageModel(
             role: OpenAIChatMessageRole.user,
-            content: [OpenAIChatCompletionChoiceMessageContentItemModel.text(prompt)],
+            content: [
+              OpenAIChatCompletionChoiceMessageContentItemModel.text(prompt),
+            ],
           ),
         ],
         temperature: 1.0,
@@ -94,18 +99,23 @@ $mutterList
 
       final message = response.choices.first.message;
       final toolCalls = message.toolCalls;
-      log("--- SUMMARY TOOL CALLS ---\n$toolCalls", name: 'AI_SUMMARY_RESPONSE');
+      log(
+        "--- SUMMARY TOOL CALLS ---\n$toolCalls",
+        name: 'AI_SUMMARY_RESPONSE',
+      );
 
       if (toolCalls != null && toolCalls.isNotEmpty) {
         final toolCall = toolCalls.first;
         if (toolCall.function.name == 'save_daily_summary') {
-          final jsonMap = jsonDecode(toolCall.function.arguments) as Map<String, dynamic>;
-          
+          final jsonMap =
+              jsonDecode(toolCall.function.arguments) as Map<String, dynamic>;
+
           final summary = DailySummary(
             content: jsonMap['summary'] as String? ?? "今日もお疲れ様。",
             date: now,
             emotionScores: (() {
-              final pos = (jsonMap['positive_score'] as num?)?.toDouble() ?? 50.0;
+              final pos =
+                  (jsonMap['positive_score'] as num?)?.toDouble() ?? 50.0;
               return {
                 'positive': pos,
                 'negative': (100.0 - pos).clamp(0.0, 100.0),
@@ -117,7 +127,6 @@ $mutterList
           ref.read(summaryRepositoryProvider.notifier).saveSummary(summary);
         }
       }
-
     } catch (e) {
       log("Summary Generation Error: $e");
       rethrow;
