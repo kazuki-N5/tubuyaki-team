@@ -581,7 +581,7 @@ class _HistorySummaryCard extends StatelessWidget {
               const Icon(Icons.auto_awesome, color: Colors.grey, size: 20),
               const SizedBox(width: 8),
               Text(
-                '今日という日の手紙',
+                '今日のまとめ',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white70 : Colors.black87,

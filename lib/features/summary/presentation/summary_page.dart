@@ -26,7 +26,7 @@ class SummaryPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('今日の手紙', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: const Text('今日のまとめ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -142,7 +142,7 @@ class SummaryPage extends ConsumerWidget {
         ),
         const SizedBox(height: 20),
 
-        // 手書き風の手紙
+        // 分析内容の表示
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -188,7 +188,7 @@ class SummaryPage extends ConsumerWidget {
               // ... generate new one
             },
             icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('新しく書き直してもらう', style: TextStyle(fontSize: 12)),
+            label: const Text('まとめを再生成する', style: TextStyle(fontSize: 12)),
             style: TextButton.styleFrom(foregroundColor: isDark ? Colors.white24 : Colors.grey),
           ),
         ),
@@ -198,31 +198,27 @@ class SummaryPage extends ConsumerWidget {
 
   Widget _buildEmotionChart(Map<String, double> scores, bool isDark) {
     final Map<String, Color> emotionColors = {
-      'happy': Colors.grey,
-      'sad': isDark ? Colors.blueAccent.shade100 : Colors.blueAccent,
-      'angry': Colors.redAccent,
-      'calm': isDark ? Colors.tealAccent.shade400 : Colors.tealAccent.shade700,
+      'positive': isDark ? Colors.tealAccent.shade400 : Colors.tealAccent.shade700,
+      'negative': isDark ? Colors.redAccent.shade100 : Colors.redAccent,
     };
     
     final Map<String, String> emotionLabels = {
-      'happy': '喜び',
-      'sad': '悲しみ',
-      'angry': '怒り',
-      'calm': '穏やか',
+      'positive': 'ポジティブ',
+      'negative': 'ネガティブ',
     };
 
     return Column(
       children: scores.entries.map((entry) {
         final color = emotionColors[entry.key] ?? Colors.grey;
         final label = emotionLabels[entry.key] ?? entry.key;
-        final score = entry.value;
+        final score = entry.value; // 0-100 assume
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           child: Row(
             children: [
               SizedBox(
-                width: 50, 
+                width: 70, 
                 child: Text(label, 
                   style: TextStyle(fontSize: 11, color: isDark ? Colors.white38 : Colors.black54)
                 )
@@ -238,7 +234,7 @@ class SummaryPage extends ConsumerWidget {
                       ),
                     ),
                     FractionallySizedBox(
-                      widthFactor: score.clamp(0.0, 1.0),
+                      widthFactor: (score / 100).clamp(0.0, 1.0),
                       child: Container(
                         height: 12,
                         decoration: BoxDecoration(
@@ -252,8 +248,8 @@ class SummaryPage extends ConsumerWidget {
               ),
               const SizedBox(width: 10),
               SizedBox(
-                width: 30, 
-                child: Text('${(score * 100).toInt()}%', 
+                width: 35, 
+                child: Text('${score.toInt()}%', 
                   style: TextStyle(
                     fontSize: 10, 
                     fontWeight: FontWeight.bold, 

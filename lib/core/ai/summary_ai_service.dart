@@ -5,7 +5,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:intl/intl.dart';
 import 'ai_service.dart';
 import '../../features/mutter/data/mutter_repository.dart';
-import '../../features/character/data/character_repository.dart';
 import '../../features/summary/data/summary_repository.dart';
 import '../../features/summary/domain/daily_summary.dart';
 
@@ -34,42 +33,49 @@ class SummaryService extends _$SummaryService {
         throw Exception('今日のつぶやきがまだありません。');
       }
 
-      final character = ref.read(characterRepositoryProvider);
       final config = ref.read(aiConfigProvider);
       ref.read(deepSeekClientProvider);
       
       // --- プロンプト構築 ---
       final mutterList = todayMutters.map((m) => "- ${m.content}").join("\n");
-      
+
+      final tool = OpenAIToolModel(
+        type: "function",
+        function: OpenAIFunctionModel.withParameters(
+          name: 'save_daily_summary',
+          description: 'ユーザーの一日のつぶやきを要約し、感情スコアを保存します。',
+          parameters: [
+            OpenAIFunctionProperty.string(
+              name: 'summary',
+              description: '今日の出来事やユーザーの様子を簡潔・的確にまとめたテキスト。客観的な視点で作成してください。',
+              isRequired: true,
+            ),
+            OpenAIFunctionProperty.integer(
+              name: 'positive_score',
+              description: '一日のポジティブ度の割合 (0-100)。positive_score + negative_score = 100 となるようにしてください。',
+              isRequired: true,
+            ),
+            OpenAIFunctionProperty.integer(
+              name: 'negative_score',
+              description: '一日のネガティブ度の割合 (0-100)。positive_score + negative_score = 100 となるようにしてください。',
+              isRequired: true,
+            ),
+          ],
+        ),
+      );
+
       final prompt = """
-あなたは、ユーザーの一日を優しく受け止めるパートナーです。
-名前: ${character.name}
-性格: ${character.personality}
-口調: ${character.tone}
+あなたは、ユーザーの一日のつぶやきを冷静かつ的確に分析し、集約するアシスタントです。
 
 以下のユーザーの「生のつぶやき」ログを読み、ユーザーが今日一日をどのように過ごし、何を感じ、どのような心の揺らぎの中にいたのかを深く察してください。
-そして、その日の記憶を大切に抱きしめ、今日という日を肯定するような温かいメッセージを作成してください。
+そして、その内容を要約し、ポジティブ・ネガティブの比率を分析してください。
 
 【今日のつぶやきログ】
 $mutterList
 
 ### 指針:
-- **情緒的な手紙形式**: 一日の終わりに、大切な人へ送る手紙のような文体にしてください。単なる要約ではなく、あなたから見たユーザーの愛おしさや、明日への祈りを込めてください。
-- **「語るな、示せ」のエッセンス**: メッセージの中でも、ユーザーの様子を思い浮かべるような感覚的な表現（「空気が冷たかったね」「あの時の声が聞こえるようだよ」など）を織り交ぜてください。
-- **感情の精緻な分析**: 喜び(happy)、悲しみ(sad)、怒り(angry)、穏やか(calm)の4指標を、0.0〜1.0の間で厳密に数値化してください。
-- **構成**: キャラクターの性格や口調を完全に反映させつつ、5行程度の心に響く文章を目指してください。
-
-【出力形式】
-JSON形式でのみ出力してください。
-{
-  "summary": "（情愛を込めた手紙。改行を含む）",
-  "emotions": {
-    "happy": 0.0,
-    "sad": 0.0,
-    "angry": 0.0,
-    "calm": 0.0
-  }
-}
+- **客観的な要約**: 第三者的な視点で、何があったのか、どのような感情の傾向があったのかを簡潔にまとめてください。
+- **感情スコア**: 本日の全体的な傾向として、ポジティブな要素とネガティブな要素の比率を合計100になるように算出してください。
 """;
 
       // デバッグログ
@@ -77,6 +83,8 @@ JSON形式でのみ出力してください。
 
       final response = await OpenAI.instance.chat.create(
         model: config.modelName,
+        tools: [tool],
+        toolChoice: "auto",
         messages: [
           OpenAIChatCompletionChoiceMessageModel(
             role: OpenAIChatMessageRole.user,
@@ -85,19 +93,22 @@ JSON形式でのみ出力してください。
         ],
       );
 
-      final text = response.choices.first.message.content?.first.text;
-      log("--- SUMMARY RESPONSE ---\n$text", name: 'AI_SUMMARY_RESPONSE');
+      final message = response.choices.first.message;
+      final toolCalls = message.toolCalls;
+      log("--- SUMMARY TOOL CALLS ---\n$toolCalls", name: 'AI_SUMMARY_RESPONSE');
 
-      if (text != null) {
-        // Markdownブロックなどが含まれる場合に備えてJSON部分を抽出
-        final jsonMatch = RegExp(r"\{[\s\S]*\}").firstMatch(text);
-        if (jsonMatch != null) {
-          final jsonMap = json.decode(jsonMatch.group(0)!) as Map<String, dynamic>;
+      if (toolCalls != null && toolCalls.isNotEmpty) {
+        final toolCall = toolCalls.first;
+        if (toolCall.function.name == 'save_daily_summary') {
+          final jsonMap = jsonDecode(toolCall.function.arguments) as Map<String, dynamic>;
           
           final summary = DailySummary(
-            content: jsonMap['summary'] ?? "今日もお疲れ様。",
+            content: jsonMap['summary'] as String? ?? "今日もお疲れ様。",
             date: now,
-            emotionScores: Map<String, double>.from(jsonMap['emotions'] ?? {}),
+            emotionScores: {
+              'positive': (jsonMap['positive_score'] as num?)?.toDouble() ?? 50.0,
+              'negative': (jsonMap['negative_score'] as num?)?.toDouble() ?? 50.0,
+            },
           );
 
           // 保存
