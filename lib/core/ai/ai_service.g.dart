@@ -20,6 +20,36 @@ final aiConfigProvider = AutoDisposeProvider<AIConfig>.internal(
 );
 
 typedef AiConfigRef = AutoDisposeProviderRef<AIConfig>;
+String _$deepSeekConfigHash() => r'44618228032ae2e1613d75776fdaa9646f09ed38';
+
+/// See also [deepSeekConfig].
+@ProviderFor(deepSeekConfig)
+final deepSeekConfigProvider = AutoDisposeProvider<AIConfig>.internal(
+  deepSeekConfig,
+  name: r'deepSeekConfigProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$deepSeekConfigHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef DeepSeekConfigRef = AutoDisposeProviderRef<AIConfig>;
+String _$deepSeekClientHash() => r'594feb30f78949fef64fc087efed2dc657cae738';
+
+/// See also [deepSeekClient].
+@ProviderFor(deepSeekClient)
+final deepSeekClientProvider = AutoDisposeProvider<OpenAI>.internal(
+  deepSeekClient,
+  name: r'deepSeekClientProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$deepSeekClientHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef DeepSeekClientRef = AutoDisposeProviderRef<OpenAI>;
 String _$openAiClientHash() => r'284f6f853e0d50c32528971a508a6176f4f08994';
 
 /// OpenAI 互換クライアント (DeepSeek, GLM用) の初期化と取得

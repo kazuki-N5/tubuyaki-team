@@ -36,7 +36,7 @@ class SummaryService extends _$SummaryService {
         throw Exception('今日のつぶやきがまだありません。');
       }
 
-      final config = ref.read(aiConfigProvider);
+      final config = ref.read(deepSeekConfigProvider);
       ref.read(deepSeekClientProvider);
 
       // --- プロンプト構築 ---

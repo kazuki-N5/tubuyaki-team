@@ -17,9 +17,9 @@ extension ChatModelX on ChatModel {
       case ChatModel.deepSeek:
         return 'DeepSeek-V3';
       case ChatModel.gemini:
-        return 'Gemini 1.5 Flash-Lite';
+        return 'Gemini 1.5 Flash';
       case ChatModel.glm:
-        return 'GLM-4.7';
+        return 'GLM-4 Plus';
     }
   }
 }
@@ -46,16 +46,33 @@ AIConfig aiConfig(AiConfigRef ref) {
     case ChatModel.gemini:
       return AIConfig(
         apiKey: 'AIzaSyDUMMY_GEMINI_API_KEY',
-        modelName: 'gemini-1.5-flash-lite-001',
+        modelName: 'gemini-1.5-flash',
         baseUrl: '', // Gemini uses google_generative_ai
       );
     case ChatModel.glm:
       return AIConfig(
         apiKey: 'DUMMY_GLM_API_KEY.DUMMY',
-        modelName: 'glm-4',
+        modelName: 'glm-4-plus',
         baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
       );
   }
+}
+
+@riverpod
+AIConfig deepSeekConfig(DeepSeekConfigRef ref) {
+  return AIConfig(
+    apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
+    modelName: 'deepseek-chat',
+    baseUrl: 'https://api.deepseek.com',
+  );
+}
+
+@riverpod
+OpenAI deepSeekClient(DeepSeekClientRef ref) {
+  final config = ref.watch(deepSeekConfigProvider);
+  OpenAI.apiKey = config.apiKey;
+  OpenAI.baseUrl = config.baseUrl;
+  return OpenAI.instance;
 }
 
 /// OpenAI 互換クライアント (DeepSeek, GLM用) の初期化と取得
