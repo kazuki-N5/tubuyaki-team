@@ -5,16 +5,39 @@ import 'package:tubuyaki/core/ai/summary_ai_service.dart';
 import '../data/summary_repository.dart';
 import '../domain/daily_summary.dart';
 
-class SummaryPage extends ConsumerWidget {
+class SummaryPage extends ConsumerStatefulWidget {
   const SummaryPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SummaryPage> createState() => _SummaryPageState();
+}
+
+class _SummaryPageState extends ConsumerState<SummaryPage> {
+  TextEditingController? _contentController;
+  double _positiveScore = 50.0;
+  bool _isEditing = false;
+  DailySummary? _lastSummary;
+
+  @override
+  void dispose() {
+    _contentController?.dispose();
+    super.dispose();
+  }
+
+  void _initializeEditing(DailySummary summary) {
+    if (_lastSummary?.date != summary.date || _contentController == null) {
+      _contentController = TextEditingController(text: summary.content);
+      _positiveScore = summary.emotionScores['positive'] ?? 50.0;
+      _lastSummary = summary;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final summaries = ref.watch(summaryRepositoryProvider);
     final today = DateTime.now();
     final todayStr = DateFormat('yyyy-MM-dd').format(today);
     
-    // 今日のまとめを探す
     final summary = summaries.cast<DailySummary?>().firstWhere(
       (s) => s != null && DateFormat('yyyy-MM-dd').format(s.date) == todayStr,
       orElse: () => null,
@@ -23,6 +46,10 @@ class SummaryPage extends ConsumerWidget {
     final isLoading = ref.watch(summaryServiceProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    if (summary != null) {
+      _initializeEditing(summary);
+    }
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -30,10 +57,22 @@ class SummaryPage extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+        actions: [
+          if (summary != null && !_isEditing)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => setState(() => _isEditing = true),
+            ),
+          if (_isEditing)
+            TextButton(
+              onPressed: _saveEdits,
+              child: const Text('保存', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+        ],
       ),
       body: summary == null
           ? Padding(
-              padding: const EdgeInsets.only(bottom: 110), // 広告・ナビゲーション分を考慮
+              padding: const EdgeInsets.only(bottom: 110),
               child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24.0),
@@ -42,11 +81,11 @@ class SummaryPage extends ConsumerWidget {
               ),
             )
           : SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 110), // 広告(50) + ナビゲーション(~60)
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 110),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildSummaryContent(context, summary, isDark, ref, isLoading),
+                   _buildSummaryContent(context, summary, isDark),
                   if (isLoading)
                     const Center(
                       child: Padding(
@@ -60,15 +99,32 @@ class SummaryPage extends ConsumerWidget {
     );
   }
 
+  void _saveEdits() {
+    if (_lastSummary == null || _contentController == null) return;
+    
+    final updatedSummary = _lastSummary!.copyWith(
+      content: _contentController!.text,
+      emotionScores: {
+        'positive': _positiveScore,
+        'negative': (100.0 - _positiveScore).clamp(0.0, 100.0),
+      },
+    );
+    
+    ref.read(summaryRepositoryProvider.notifier).saveSummary(updatedSummary);
+    setState(() => _isEditing = false);
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('日記を保存しました')),
+    );
+  }
+
   Widget _buildEmptyState(
     BuildContext context,
     WidgetRef ref,
     bool isLoading,
     bool isDark,
   ) {
-    // デバッグ・テストのため、時間制限を解除（何回でも押せるように）
     const isAllowed = true;
-
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -89,9 +145,11 @@ class SummaryPage extends ConsumerWidget {
               try {
                 await ref.read(summaryServiceProvider.notifier).generateSummary();
               } catch (e) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(e.toString())),
-                );
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(e.toString())),
+                  );
+                }
               }
             } : null,
             icon: const Icon(Icons.auto_awesome),
@@ -113,8 +171,6 @@ class SummaryPage extends ConsumerWidget {
     BuildContext context, 
     DailySummary summary, 
     bool isDark,
-    WidgetRef ref,
-    bool isLoading,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,53 +199,91 @@ class SummaryPage extends ConsumerWidget {
             ),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                summary.content,
-                style: TextStyle(
-                  fontSize: 15, 
-                  height: 1.8, 
-                  color: isDark ? Colors.white.withOpacity(0.9) : Colors.black87,
-                  fontFamily: 'NotoSansJP', // フォントがある場合
+              if (_isEditing)
+                TextField(
+                  controller: _contentController,
+                  maxLines: null,
+                  style: TextStyle(
+                    fontSize: 15, 
+                    height: 1.8, 
+                    color: isDark ? Colors.white.withOpacity(0.9) : Colors.black87,
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    hintText: '日記の内容を編集しましょう...',
+                  ),
+                )
+              else
+                Text(
+                  summary.content,
+                  style: TextStyle(
+                    fontSize: 15, 
+                    height: 1.8, 
+                    color: isDark ? Colors.white.withOpacity(0.9) : Colors.black87,
+                  ),
                 ),
-              ),
               const SizedBox(height: 20),
               Divider(height: 30, color: isDark ? Colors.white10 : Colors.black12),
               
               // 感情グラフ
-              Text('今日のあなたの感情', 
+              Text(_isEditing ? '感情のスコアを調整' : '今日のあなたの感情', 
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13, 
                   fontWeight: FontWeight.bold, 
                   color: isDark ? Colors.white38 : Colors.black54
                 )),
               const SizedBox(height: 16),
-              _buildEmotionChart(summary.emotionScores, isDark),
+              
+              if (_isEditing)
+                _buildEmotionEditor(isDark)
+              else
+                _buildEmotionChart(summary.emotionScores, isDark),
             ],
           ),
         ),
+      ],
+    );
+  }
 
-        const SizedBox(height: 32),
-        
-        // 再生成ボタン
-        Center(
-          child: TextButton.icon(
-            onPressed: isLoading ? null : () async {
-              try {
-                await ref.read(summaryServiceProvider.notifier).generateSummary();
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(e.toString())),
-                  );
-                }
-              }
-            },
-            icon: const Icon(Icons.refresh, size: 16),
-            label: Text(isLoading ? '生成中...' : '日記を再生成する', style: const TextStyle(fontSize: 12)),
-            style: TextButton.styleFrom(foregroundColor: isDark ? Colors.white24 : Colors.grey),
-          ),
+  Widget _buildEmotionEditor(bool isDark) {
+    final positiveLabel = _positiveScore.round();
+    final negativeLabel = 100 - positiveLabel;
+    
+    return Column(
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('ポジティブ', style: TextStyle(fontSize: 12)),
+            ),
+            Text('$positiveLabel%', 
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          ],
         ),
+        Slider(
+          value: _positiveScore,
+          min: 0,
+          max: 100,
+          divisions: 100,
+          activeColor: isDark ? Colors.tealAccent.shade400 : Colors.tealAccent.shade700,
+          onChanged: (val) => setState(() => _positiveScore = val),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Expanded(
+              child: Text('ネガティブ', style: TextStyle(fontSize: 12)),
+            ),
+            Text('$negativeLabel%', 
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text('スライダーを動かしてポジティブ度を調整できます', 
+          style: TextStyle(fontSize: 10, color: isDark ? Colors.white24 : Colors.black26)),
       ],
     );
   }
@@ -205,11 +299,19 @@ class SummaryPage extends ConsumerWidget {
       'negative': 'ネガティブ',
     };
 
+    // 合計が100になるように調整
+    final posScore = (scores['positive'] ?? 50.0).round();
+    final negScore = 100 - posScore;
+    final displayScores = {
+      'positive': posScore.toDouble(),
+      'negative': negScore.toDouble(),
+    };
+
     return Column(
-      children: scores.entries.map((entry) {
+      children: displayScores.entries.map((entry) {
         final color = emotionColors[entry.key] ?? Colors.grey;
         final label = emotionLabels[entry.key] ?? entry.key;
-        final score = entry.value; // 0-100 assume
+        final score = entry.value;
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),

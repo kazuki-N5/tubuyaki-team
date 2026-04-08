@@ -7,9 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import 'package:dart_openai/dart_openai.dart';
 import 'package:tubuyaki/core/presentation/widgets/animated_background.dart';
-import 'package:tubuyaki/core/ai/ai_service.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 
@@ -25,7 +23,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   // Controllers for the main form
   final _nameController = TextEditingController();
   final _freeDescriptionController = TextEditingController();
-  final _testChatController = TextEditingController();
 
   // Controllers for image generation
   final _promptController = TextEditingController();
@@ -34,7 +31,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   String _selectedRelationship = '友達';
   String _selectedTone = '丁寧・敬語';
   final List<String> _selectedPersonalityTags = [];
-  final List<Map<String, String>> _testMessages = [];
 
   String? _finalImagePath; // cropped icon path
   String? _sourceOriginalPath; // original image path
@@ -42,7 +38,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   String? _tempPreviewPath;
   String? _selectedSourceImage;
   bool _isLocalFile = false; // Whether _finalImagePath is local or asset
-  bool _isLoadingChat = false;
 
   final List<String> _selectedReferenceFeatures = [];
   int _activeTabIndex = 0;
@@ -217,83 +212,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  void _sendMessage() async {
-    final text = _testChatController.text;
-    if (text.isEmpty || _isLoadingChat) return;
-
-    setState(() {
-      _testMessages.add({'role': 'user', 'content': text});
-      _testChatController.clear();
-      _isLoadingChat = true;
-    });
-
-    final name = _nameController.text.isEmpty ? 'パートナー' : _nameController.text;
-    final rel = _selectedRelationship;
-    final tags = _selectedPersonalityTags.join(', ');
-    final tone = _selectedTone;
-    final free = _freeDescriptionController.text;
-
-    final systemPrompt =
-        '''
-あなたはユーザーのAIパートナー「$name」として振る舞ってください。
-以下の詳細設定を守り、AIらしくない、人間味のある、1〜3行程度の短い返答をしてください。
-また、ユーザーのことを「パートナー」や「あなた」などの適切な二人称、または名前で呼んでください。
-
-【設定】
-関係性: $rel
-性格タグ: $tags
-口調プリセット: $tone
-自由記述: $free
-''';
-
-    try {
-      // DeepSeekの初期化を確実にする
-      ref.read(aiConfigProvider);
-
-      final response = await OpenAI.instance.chat.create(
-        model: 'deepseek-chat',
-        messages: [
-          OpenAIChatCompletionChoiceMessageModel(
-            role: OpenAIChatMessageRole.system,
-            content: [
-              OpenAIChatCompletionChoiceMessageContentItemModel.text(
-                systemPrompt,
-              ),
-            ],
-          ),
-          OpenAIChatCompletionChoiceMessageModel(
-            role: OpenAIChatMessageRole.user,
-            content: [
-              OpenAIChatCompletionChoiceMessageContentItemModel.text(
-                text,
-              ),
-            ],
-          ),
-        ],
-      );
-
-      final aiMsg =
-          response.choices.first.message.content?.map((e) => e.text).join('') ??
-              'ごめん、ちょっと考えがまとまらなくなっちゃった。';
-
-      if (mounted) {
-        setState(() {
-          _testMessages.add({'role': 'ai', 'content': aiMsg});
-          _isLoadingChat = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _testMessages.add({
-            'role': 'ai',
-            'content': '（エラー：通信環境かAPIキーを確認してください）',
-          });
-          _isLoadingChat = false;
-        });
-      }
-    }
-  }
 
   void _onUseThisImage() {
     setState(() {
@@ -509,112 +427,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                   ),
                   const SizedBox(height: 48),
 
-                  // Test Chat Section
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: (isDark ? Colors.white : Colors.black)
-                            .withOpacity(0.15),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.chat_bubble_outline,
-                              size: 20,
-                              color: isDark ? Colors.white38 : Colors.black45,
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              '試しに会話する',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Container(
-                          height: 200,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.transparent, // ここも透明に
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: (isDark ? Colors.white : Colors.black)
-                                  .withOpacity(0.1),
-                              width: 1.0,
-                            ),
-                          ),
-                          child: ListView.builder(
-                            itemCount: _testMessages.length,
-                            itemBuilder: (context, index) {
-                              final msg = _testMessages[index];
-                              final isUser = msg['role'] == 'user';
-                              return Align(
-                                alignment: isUser
-                                    ? Alignment.centerRight
-                                    : Alignment.centerLeft,
-                                child: Container(
-                                  margin: const EdgeInsets.symmetric(
-                                    vertical: 4,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isUser
-                                        ? (isDark
-                                              ? Colors.white.withOpacity(0.1)
-                                              : Colors.black.withOpacity(0.05))
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: isUser
-                                        ? null
-                                        : Border.all(
-                                            color:
-                                                (isDark
-                                                        ? Colors.white
-                                                        : Colors.black)
-                                                    .withOpacity(0.15),
-                                          ),
-                                  ),
-                                  child: Text(msg['content']!),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildTextField(
-                                _testChatController,
-                                '何か話しかけてみて...',
-                                maxLines: 1,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              onPressed: _sendMessage,
-                              icon: const Icon(Icons.send),
-                              color: isDark ? Colors.white : Colors.black,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: 40),
 
                   SizedBox(

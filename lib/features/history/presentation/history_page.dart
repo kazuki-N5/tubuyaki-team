@@ -631,8 +631,16 @@ class _HistorySummaryCard extends StatelessWidget {
       'negative': 'ネガティブ',
     };
 
+    // 合計が100になるように調整
+    final posScore = (scores['positive'] ?? 50.0).round();
+    final negScore = 100 - posScore;
+    final displayScores = {
+      'positive': posScore.toDouble(),
+      'negative': negScore.toDouble(),
+    };
+
     return Column(
-      children: scores.entries.map((entry) {
+      children: displayScores.entries.map((entry) {
         final color = emotionColors[entry.key] ?? Colors.grey;
         final label = emotionLabels[entry.key] ?? entry.key;
         final score = entry.value;
