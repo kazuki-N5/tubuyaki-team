@@ -213,7 +213,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 ),
                 const SizedBox(width: 8),
                 _buildFilterButton(
-                  'まとめ',
+                  '日記',
                   HistoryFilter.summary,
                   Icons.auto_awesome,
                 ),
@@ -581,7 +581,7 @@ class _HistorySummaryCard extends StatelessWidget {
               const Icon(Icons.auto_awesome, color: Colors.grey, size: 20),
               const SizedBox(width: 8),
               Text(
-                '今日のまとめ',
+                '今日の日記',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white70 : Colors.black87,

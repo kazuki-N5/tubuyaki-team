@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:intl/intl.dart';
 import 'ai_service.dart';
 import '../../features/mutter/data/mutter_repository.dart';
+import '../../features/chat/data/chat_repository.dart';
 import '../../features/summary/data/summary_repository.dart';
 import '../../features/summary/domain/daily_summary.dart';
 
@@ -15,7 +16,7 @@ class SummaryService extends _$SummaryService {
   @override
   bool build() => false;
 
-  /// 今日の「まとめ」を作成する
+  /// 今日の「日記」を作成する
   Future<void> generateSummary() async {
     state = true;
 
@@ -123,6 +124,12 @@ $mutterList
 
           // 保存
           ref.read(summaryRepositoryProvider.notifier).saveSummary(summary);
+
+          // チャットにも「日記」として表示
+          ref.read(chatRepositoryProvider.notifier).addMessage(
+            "【今日の日記】\n${summary.content}", 
+            false,
+          );
         }
       }
     } catch (e) {

@@ -187,7 +187,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.nightlight_round),
-                      label: 'まとめ',
+                      label: '日記',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.settings),

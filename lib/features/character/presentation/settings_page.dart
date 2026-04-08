@@ -539,7 +539,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   const Divider(height: 1),
                   _buildSettingsTile(
                     icon: Icons.access_time,
-                    title: 'まとめ時刻',
+                    title: '日記作成時刻',
                     trailing: Text(
                       '${notifSettings.summaryTime.hour.toString().padLeft(2, '0')}:${notifSettings.summaryTime.minute.toString().padLeft(2, '0')}',
                       style: TextStyle(

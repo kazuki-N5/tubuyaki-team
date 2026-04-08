@@ -26,7 +26,7 @@ class SummaryPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('今日のまとめ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: const Text('今日の日記', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -78,7 +78,7 @@ class SummaryPage extends ConsumerWidget {
           color: (isDark ? Colors.white : Colors.black).withOpacity(0.2),
         ),
         const SizedBox(height: 24),
-        Text('今日一日のつぶやきをまとめませんか？', 
+        Text('今日一日のつぶやきを日記にしませんか？', 
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: isDark ? Colors.white70 : Colors.black54)),
         const SizedBox(height: 32),
@@ -95,7 +95,7 @@ class SummaryPage extends ConsumerWidget {
               }
             } : null,
             icon: const Icon(Icons.auto_awesome),
-            label: const Text('まとめを作成する'),
+            label: const Text('日記を作成する'),
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark ? Colors.white : Colors.black,
               foregroundColor: isDark ? Colors.black : Colors.white,
@@ -186,7 +186,7 @@ class SummaryPage extends ConsumerWidget {
               }
             },
             icon: const Icon(Icons.refresh, size: 16),
-            label: Text(isLoading ? '生成中...' : 'まとめを再生成する', style: const TextStyle(fontSize: 12)),
+            label: Text(isLoading ? '生成中...' : '日記を再生成する', style: const TextStyle(fontSize: 12)),
             style: TextButton.styleFrom(foregroundColor: isDark ? Colors.white24 : Colors.grey),
           ),
         ),
