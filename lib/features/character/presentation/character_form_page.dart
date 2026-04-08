@@ -423,11 +423,9 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                   _buildTextField(
                     _freeDescriptionController,
                     '例: たまに語尾に「〜だぞ」とつける。',
-                    maxLines: 3,
+                    maxLines: 2,
                   ),
-                  const SizedBox(height: 48),
-
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 32),
 
                   SizedBox(
                     width: double.infinity,
