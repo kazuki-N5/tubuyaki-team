@@ -5,11 +5,7 @@ import '../providers/settings_provider.dart';
 
 part 'ai_service.g.dart';
 
-enum ChatModel {
-  deepSeek,
-  gemini,
-  glm,
-}
+enum ChatModel { deepSeek, gemini, glm }
 
 extension ChatModelX on ChatModel {
   String get label {
@@ -17,9 +13,9 @@ extension ChatModelX on ChatModel {
       case ChatModel.deepSeek:
         return 'DeepSeek-V3';
       case ChatModel.gemini:
-        return 'Gemini 1.5 Flash';
+        return 'Gemini 1.5 Flash-Lite';
       case ChatModel.glm:
-        return 'GLM-4 Plus';
+        return 'GLM-4.7';
     }
   }
 }
@@ -29,13 +25,17 @@ class AIConfig {
   final String apiKey;
   final String modelName;
   final String baseUrl;
-  AIConfig({required this.apiKey, required this.modelName, required this.baseUrl});
+  AIConfig({
+    required this.apiKey,
+    required this.modelName,
+    required this.baseUrl,
+  });
 }
 
 @riverpod
 AIConfig aiConfig(AiConfigRef ref) {
   final selectedModel = ref.watch(chatModelProvider);
-  
+
   switch (selectedModel) {
     case ChatModel.deepSeek:
       return AIConfig(
@@ -46,13 +46,13 @@ AIConfig aiConfig(AiConfigRef ref) {
     case ChatModel.gemini:
       return AIConfig(
         apiKey: 'AIzaSyDUMMY_GEMINI_API_KEY',
-        modelName: 'gemini-1.5-flash',
+        modelName: 'gemini-2.5-flash',
         baseUrl: '', // Gemini uses google_generative_ai
       );
     case ChatModel.glm:
       return AIConfig(
         apiKey: 'DUMMY_GLM_API_KEY.DUMMY',
-        modelName: 'glm-4-plus',
+        modelName: 'glm-4.7',
         baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
       );
   }
@@ -79,12 +79,12 @@ OpenAI deepSeekClient(DeepSeekClientRef ref) {
 @riverpod
 OpenAI openAiClient(OpenAiClientRef ref) {
   final config = ref.watch(aiConfigProvider);
-  
+
   OpenAI.apiKey = config.apiKey;
   if (config.baseUrl.isNotEmpty) {
     OpenAI.baseUrl = config.baseUrl;
   }
-  
+
   return OpenAI.instance;
 }
 
@@ -92,8 +92,5 @@ OpenAI openAiClient(OpenAiClientRef ref) {
 @riverpod
 GenerativeModel geminiClient(GeminiClientRef ref) {
   final config = ref.watch(aiConfigProvider);
-  return GenerativeModel(
-    model: config.modelName,
-    apiKey: config.apiKey,
-  );
+  return GenerativeModel(model: config.modelName, apiKey: config.apiKey);
 }
