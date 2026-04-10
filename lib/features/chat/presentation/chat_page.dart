@@ -64,40 +64,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   Widget _buildBackgroundImage(Character character) {
-    // 1. まずは「元画像」があるかチェック (背景には元画像を表示したい)
-    final path = character.imageAssetPath;
-    if (path != null && path.isNotEmpty) {
-      if (path.startsWith('assets/')) {
-        return Image.asset(
-          path,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _errorBackground(),
-        );
-      } else {
-        final file = File(path);
-        if (file.existsSync()) {
-          return Image.file(
-            file,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _errorBackground(),
-          );
-        }
-      }
-    }
-
-    // 2. 元画像がない、またはファイルが存在しない場合は「アイコン用画像」をチェック
-    final iconPath = character.iconPath;
-    if (iconPath != null && iconPath.isNotEmpty) {
-      final file = File(iconPath);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _errorBackground(),
-        );
-      }
-    }
-
+    // 開発中のため画像を表示しない
     return _errorBackground();
   }
 

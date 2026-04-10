@@ -639,43 +639,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   Widget _buildCharacterImage(Character character) {
-    // 1. まずは「元画像」があるかチェック (設定画面のカードには元画像を表示したい)
-    final path = character.imageAssetPath;
-    if (path != null && path.isNotEmpty) {
-      if (path.startsWith('assets/')) {
-        return Image.asset(
-          path,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          errorBuilder: (_, __, ___) => _errorPlaceholder(),
-        );
-      } else {
-        final file = File(path);
-        if (file.existsSync()) {
-          return Image.file(
-            file,
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            errorBuilder: (_, __, ___) => _errorPlaceholder(),
-          );
-        }
-      }
-    }
-
-    // 2. 元画像がない、またはファイルが存在しない場合は「アイコン用画像」をチェック
-    final iconPath = character.iconPath;
-    if (iconPath != null && iconPath.isNotEmpty) {
-      final file = File(iconPath);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          errorBuilder: (_, __, ___) => _errorPlaceholder(),
-        );
-      }
-    }
-
+    // 開発中のため画像を表示しない
     return _errorPlaceholder();
   }
 
