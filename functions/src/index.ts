@@ -46,6 +46,7 @@ export const chat = onRequest({
             }));
 
             const chatSession = model.startChat({ history });
+            const result = await chatSession.sendMessageStream(userInput);
             
             logger.info("--- CHAT INPUT (GEMINI) ---", {
                 modelName: modelName || "gemini-1.5-flash",
