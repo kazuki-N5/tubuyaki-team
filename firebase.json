@@ -1,1 +1,42 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"tubuyaki-nikki","appId":"1:13761926334:android:4d78eaa01062aa649e3aef","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"tubuyaki-nikki","configurations":{"android":"1:13761926334:android:4d78eaa01062aa649e3aef","ios":"1:13761926334:ios:1a0204924875963b9e3aef","macos":"1:13761926334:ios:1d66a14932295bf09e3aef","web":"1:13761926334:web:c46f894bfef72e659e3aef","windows":"1:13761926334:web:514e877734093b5c9e3aef"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "tubuyaki-nikki",
+          "appId": "1:13761926334:android:4d78eaa01062aa649e3aef",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "tubuyaki-nikki",
+          "configurations": {
+            "android": "1:13761926334:android:4d78eaa01062aa649e3aef",
+            "ios": "1:13761926334:ios:1a0204924875963b9e3aef",
+            "macos": "1:13761926334:ios:1d66a14932295bf09e3aef",
+            "web": "1:13761926334:web:c46f894bfef72e659e3aef",
+            "windows": "1:13761926334:web:514e877734093b5c9e3aef"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ]
+}

@@ -92,5 +92,20 @@ OpenAI openAiClient(OpenAiClientRef ref) {
 @riverpod
 GenerativeModel geminiClient(GeminiClientRef ref) {
   final config = ref.watch(aiConfigProvider);
-  return GenerativeModel(model: config.modelName, apiKey: config.apiKey);
+  return GenerativeModel(
+    model: config.modelName,
+    apiKey: config.apiKey,
+    safetySettings: [
+      SafetySetting(HarmCategory.harassment, HarmBlockThreshold.blockNone),
+      SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.blockNone),
+      SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.blockNone),
+      SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.blockNone),
+    ],
+    generationConfig: GenerationConfig(
+      temperature: 2.0,
+      topP: 0.95,
+      topK: 40,
+      maxOutputTokens: 2048,
+    ),
+  );
 }
