@@ -96,13 +96,13 @@ GenerativeModel geminiClient(GeminiClientRef ref) {
     model: config.modelName,
     apiKey: config.apiKey,
     safetySettings: [
-      SafetySetting(HarmCategory.harassment, HarmBlockThreshold.blockNone),
-      SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.blockNone),
-      SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.blockNone),
-      SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.blockNone),
+      SafetySetting(HarmCategory.harassment, HarmBlockThreshold.blockOnlyHigh),
+      SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.blockOnlyHigh),
+      SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.blockOnlyHigh),
+      SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.blockOnlyHigh),
     ],
     generationConfig: GenerationConfig(
-      temperature: 2.0,
+      temperature: 1.0,
       topP: 0.95,
       topK: 40,
       maxOutputTokens: 2048,
