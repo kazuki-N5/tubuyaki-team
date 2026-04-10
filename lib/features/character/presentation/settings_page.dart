@@ -81,14 +81,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
-                              vertical: 20,
+                              vertical: 16,
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 // アバター
                                 CircleAvatar(
-                                  radius: 30,
+                                  radius: 32,
                                   backgroundColor: isDark
                                       ? Colors.white10
                                       : Colors.black.withOpacity(0.05),
@@ -100,7 +100,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                       ? null
                                       : Icon(
                                           Icons.person,
-                                          size: 35,
+                                          size: 38,
                                           color: isDark
                                               ? Colors.white30
                                               : Colors.black26,
@@ -119,63 +119,67 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                             ? (user.displayName ?? 'ユーザーさん')
                                             : 'ゲストユーザー',
                                         style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 20,
                                           color: isDark
                                               ? Colors.white
                                               : Colors.black87,
+                                          letterSpacing: -0.5,
                                         ),
                                       ),
-                                      const SizedBox(height: 2),
                                       Text(
                                         isLoggedIn
                                             ? (user.email ?? 'ログイン済み')
                                             : 'タップしてログイン',
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 13,
                                           color: isDark
-                                              ? Colors.white60
+                                              ? Colors.white54
                                               : Colors.black54,
                                         ),
                                       ),
                                       if (isLoggedIn) ...[
-                                        const SizedBox(height: 12),
+                                        const SizedBox(height: 8),
                                         Row(
                                           children: [
                                             // コイン表示
                                             const Icon(
                                               Icons.monetization_on_rounded,
-                                              size: 16,
+                                              size: 24,
                                               color: Colors.amber,
                                             ),
-                                            const SizedBox(width: 6),
+                                            const SizedBox(width: 8),
                                             Text(
                                               '300',
                                               style: TextStyle(
-                                                fontSize: 16,
+                                                fontSize: 22,
                                                 fontWeight: FontWeight.w900,
                                                 color: isDark
                                                     ? Colors.amber.shade200
                                                     : Colors.amber.shade800,
-                                                letterSpacing: 0.5,
+                                                fontFamily: 'monospace',
                                               ),
                                             ),
                                             const Spacer(),
                                             // チャージ
                                             Container(
                                               padding: const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 4,
+                                                horizontal: 16,
+                                                vertical: 6,
                                               ),
                                               decoration: BoxDecoration(
-                                                color: Colors.blue.withValues(alpha: 0.1),
-                                                borderRadius: BorderRadius.circular(20),
+                                                color: Colors.blue.withValues(alpha: 0.15),
+                                                borderRadius: BorderRadius.circular(30),
+                                                border: Border.all(
+                                                  color: Colors.blue.withValues(alpha: 0.3),
+                                                  width: 1.5,
+                                                ),
                                               ),
                                               child: const Text(
                                                 'チャージ',
                                                 style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w900,
                                                   color: Colors.blue,
                                                 ),
                                               ),
