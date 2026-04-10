@@ -134,11 +134,6 @@ $mutterList
 
           // トークン情報の詳細をログ出力
           log("Summary Usage Data: ${response.usage}", name: 'AI_TOKEN_LOG');
-
-          // チャットにも「日記」として表示
-          ref
-              .read(chatRepositoryProvider.notifier)
-              .addMessage("【今日の日記】\n${summary.content}", false);
         }
       }
     } catch (e) {
