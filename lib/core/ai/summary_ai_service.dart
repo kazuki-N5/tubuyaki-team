@@ -84,56 +84,64 @@ $mutterList
       // デバッグログ
       log("--- SUMMARY PROMPT ---\n$prompt", name: 'AI_SUMMARY_PROMPT');
 
-      final response = await OpenAI.instance.chat.create(
-        model: config.modelName,
-        tools: [tool],
-        toolChoice: {
-          "type": "function",
-          "function": {"name": "save_daily_summary"},
-        },
-        messages: [
-          OpenAIChatCompletionChoiceMessageModel(
-            role: OpenAIChatMessageRole.user,
-            content: [
-              OpenAIChatCompletionChoiceMessageContentItemModel.text(prompt),
-            ],
-          ),
-        ],
-        temperature: 1.0,
+      // --- Cloud Functions Logic ---
+      final url = Uri.parse('${config.cloudFunctionsBaseUrl}/generateSummary');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'engine': ref.read(chatModelProvider).name,
+          'modelName': config.modelName,
+          'prompt': prompt,
+        }),
       );
 
-      final message = response.choices.first.message;
-      final toolCalls = message.toolCalls;
-      log(
-        "--- SUMMARY TOOL CALLS ---\n$toolCalls",
-        name: 'AI_SUMMARY_RESPONSE',
-      );
+      if (response.statusCode == 200) {
+        final lines = utf8.decode(response.bodyBytes).split('\n');
+        String summaryText = "";
+        double positiveScore = 50.0;
 
-      if (toolCalls != null && toolCalls.isNotEmpty) {
-        final toolCall = toolCalls.first;
-        if (toolCall.function.name == 'save_daily_summary') {
-          final jsonMap =
-              jsonDecode(toolCall.function.arguments) as Map<String, dynamic>;
+        for (final line in lines) {
+          if (line.startsWith('data: ')) {
+            final dataStr = line.substring(6).trim();
+            if (dataStr == '[DONE]') break;
 
-          final summary = DailySummary(
-            content: jsonMap['summary'] as String? ?? "今日もお疲れ様。",
-            date: now,
-            emotionScores: (() {
-              final pos =
-                  (jsonMap['positive_score'] as num?)?.toDouble() ?? 50.0;
-              return {
-                'positive': pos,
-                'negative': (100.0 - pos).clamp(0.0, 100.0),
-              };
-            })(),
-          );
-
-          // 保存
-          ref.read(summaryRepositoryProvider.notifier).saveSummary(summary);
-
-          // トークン情報の詳細をログ出力
-          log("Summary Usage Data: ${response.usage}", name: 'AI_TOKEN_LOG');
+            try {
+              final data = jsonDecode(dataStr);
+              // Geminiのレスポンス形式
+              if (data['text'] != null) {
+                summaryText += data['text'];
+              }
+              if (data['score'] != null) {
+                positiveScore = (data['score'] as num).toDouble();
+              }
+              // OpenAI互換（DeepSeek/GLM）のレスポンス形式
+              if (data['final'] != null) {
+                summaryText = data['final']['summary'] ?? summaryText;
+                positiveScore =
+                    (data['final']['positive_score'] as num?)?.toDouble() ??
+                    positiveScore;
+              }
+            } catch (e) {
+              log("Parse error: $e for line: $line");
+            }
+          }
         }
+
+        final summary = DailySummary(
+          content: summaryText.isEmpty ? "今日もお疲れ様。" : summaryText,
+          date: now,
+          emotionScores: {
+            'positive': positiveScore,
+            'negative': (100.0 - positiveScore).clamp(0.0, 100.0),
+          },
+        );
+
+        // 保存
+        ref.read(summaryRepositoryProvider.notifier).saveSummary(summary);
+      } else {
+        log("Cloud Functions Error: ${response.statusCode} - ${response.body}");
+        throw Exception("Cloud Functions returned status ${response.statusCode}");
       }
     } catch (e) {
       log("Summary Generation Error: $e");

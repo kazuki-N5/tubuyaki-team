@@ -25,16 +25,20 @@ class AIConfig {
   final String apiKey;
   final String modelName;
   final String baseUrl;
+  final String cloudFunctionsBaseUrl;
   AIConfig({
     required this.apiKey,
     required this.modelName,
     required this.baseUrl,
+    required this.cloudFunctionsBaseUrl,
   });
 }
 
 @riverpod
 AIConfig aiConfig(AiConfigRef ref) {
   final selectedModel = ref.watch(chatModelProvider);
+  const cloudFunctionsBaseUrl = 'http://10.0.2.2:5002/tubuyaki-nikki/us-central1'; // Androidエミュレータ用
+  // iOSシミュレータやWeb、実機の場合は localhost や IPアドレスに変更が必要
 
   switch (selectedModel) {
     case ChatModel.deepSeek:
@@ -42,18 +46,21 @@ AIConfig aiConfig(AiConfigRef ref) {
         apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
         modelName: 'deepseek-chat',
         baseUrl: 'https://api.deepseek.com',
+        cloudFunctionsBaseUrl: cloudFunctionsBaseUrl,
       );
     case ChatModel.gemini:
       return AIConfig(
         apiKey: 'AIzaSyDUMMY_GEMINI_API_KEY',
         modelName: 'gemini-2.5-flash',
         baseUrl: '', // Gemini uses google_generative_ai
+        cloudFunctionsBaseUrl: cloudFunctionsBaseUrl,
       );
     case ChatModel.glm:
       return AIConfig(
         apiKey: 'DUMMY_GLM_API_KEY.DUMMY',
         modelName: 'glm-4.7',
         baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+        cloudFunctionsBaseUrl: cloudFunctionsBaseUrl,
       );
   }
 }
@@ -64,6 +71,7 @@ AIConfig deepSeekConfig(DeepSeekConfigRef ref) {
     apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
     modelName: 'deepseek-chat',
     baseUrl: 'https://api.deepseek.com',
+    cloudFunctionsBaseUrl: 'http://10.0.2.2:5002/tubuyaki-nikki/us-central1',
   );
 }
 

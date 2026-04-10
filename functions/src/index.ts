@@ -128,7 +128,7 @@ export const generateSummary = onRequest({
             const key = GEMINI_API_KEY.value();
             const genAI = new GoogleGenerativeAI(key);
             const model = genAI.getGenerativeModel({
-                model: modelName || "gemini-1.5-flash",
+                model: modelName || "gemini-2.5-flash",
             });
 
             const result = await model.generateContentStream(prompt + "\n最後に必ず以下の形式のJSONを含めてください: {\"positive_score\": 数値}");
