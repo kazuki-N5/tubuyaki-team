@@ -68,126 +68,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     return authState.when(
                       data: (user) {
                         final isLoggedIn = user != null;
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          leading: CircleAvatar(
-                            radius: 30,
-                            backgroundColor: isDark
-                                ? Colors.white10
-                                : Colors.black.withOpacity(0.05),
-                            backgroundImage:
-                                (isLoggedIn && user.photoURL != null)
-                                ? NetworkImage(user.photoURL!)
-                                : null,
-                            child: (isLoggedIn && user.photoURL != null)
-                                ? null
-                                : Icon(
-                                    Icons.person,
-                                    size: 35,
-                                    color: isDark
-                                        ? Colors.white30
-                                        : Colors.black26,
-                                  ),
-                          ),
-                          title: Text(
-                            isLoggedIn
-                                ? (user.displayName ?? 'ユーザーさん')
-                                : 'ゲストユーザー',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                              color: isDark ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isLoggedIn ? (user.email ?? 'ログイン済み') : 'タップしてログイン',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: isDark ? Colors.white60 : Colors.black54,
-                                ),
-                              ),
-                              if (isLoggedIn) ...[
-                                const SizedBox(height: 10),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? Colors.white.withOpacity(0.05)
-                                        : Colors.amber.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: isDark
-                                          ? Colors.white12
-                                          : Colors.amber.withOpacity(0.2),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.monetization_on_rounded,
-                                        size: 20,
-                                        color: Colors.amber,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            '保有コイン',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              color: Colors.grey,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          Text(
-                                            '300',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: isDark
-                                                  ? Colors.white
-                                                  : Colors.black87,
-                                              letterSpacing: 0.5,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Container(
-                                        width: 1,
-                                        height: 20,
-                                        color: isDark
-                                            ? Colors.white12
-                                            : Colors.black12,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      const Icon(
-                                        Icons.add_circle_outline_rounded,
-                                        size: 20,
-                                        color: Colors.grey,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          trailing: Icon(
-                            Icons.chevron_right,
-                            color: isDark ? Colors.white24 : Colors.grey,
-                          ),
+                        return InkWell(
                           onTap: isLoggedIn
                               ? null
                               : () {
@@ -198,6 +79,114 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                     ),
                                   );
                                 },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 16,
+                            ),
+                            child: Row(
+                              children: [
+                                // アバター
+                                CircleAvatar(
+                                  radius: 30,
+                                  backgroundColor: isDark
+                                      ? Colors.white10
+                                      : Colors.black.withOpacity(0.05),
+                                  backgroundImage:
+                                      (isLoggedIn && user.photoURL != null)
+                                          ? NetworkImage(user.photoURL!)
+                                          : null,
+                                  child: (isLoggedIn && user.photoURL != null)
+                                      ? null
+                                      : Icon(
+                                          Icons.person,
+                                          size: 35,
+                                          color: isDark
+                                              ? Colors.white30
+                                              : Colors.black26,
+                                        ),
+                                ),
+                                const SizedBox(width: 16),
+                                // ユーザー情報
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isLoggedIn
+                                            ? (user.displayName ?? 'ユーザーさん')
+                                            : 'ゲストユーザー',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 18,
+                                          color: isDark
+                                              ? Colors.white
+                                              : Colors.black87,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        isLoggedIn
+                                            ? (user.email ?? 'ログイン済み')
+                                            : 'タップしてログイン',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isDark
+                                              ? Colors.white60
+                                              : Colors.black54,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (isLoggedIn)
+                                  // コイン表示（右側にコンパクトに配置）
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? Colors.white.withValues(alpha: 0.05)
+                                          : Colors.amber.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(30),
+                                      border: Border.all(
+                                        color: isDark
+                                            ? Colors.white10
+                                            : Colors.amber.withValues(alpha: 0.2),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.monetization_on_rounded,
+                                          size: 16,
+                                          color: Colors.amber,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '300',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                            color: isDark
+                                                ? Colors.white
+                                                : Colors.black87,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  Icon(
+                                    Icons.chevron_right,
+                                    color: isDark ? Colors.white24 : Colors.grey,
+                                  ),
+                              ],
+                            ),
+                          ),
                         );
                       },
                       loading: () =>
