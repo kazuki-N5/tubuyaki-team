@@ -47,7 +47,10 @@ export const generateImage = onRequest({
             aspect_ratio: aspectRatio || "9:19.5", // アプリのアイコン枠に合わせる
         });
 
-        const b64Data = response.data[0].b64_json;
+        const b64Data = response.data?.[0]?.b64_json;
+        if (!b64Data) {
+            throw new Error("No image data received from xAI");
+        }
 
         logger.info("--- IMAGE GENERATION SUCCESS ---");
 
@@ -90,10 +93,18 @@ export const chat = onRequest({
                 ],
             });
 
-            const history = (messages || []).map((msg: any) => ({
+            let history = (messages || []).map((msg: any) => ({
                 role: msg.role === "assistant" ? "model" : "user",
                 parts: [{ text: msg.content }],
             }));
+
+            // Geminiの制約: 履歴は必ず 'user' から始まる必要があるため、最初の 'user' メッセージより前のものは削除する
+            const firstUserIndex = history.findIndex((m: any) => m.role === "user");
+            if (firstUserIndex !== -1) {
+                history = history.slice(firstUserIndex);
+            } else {
+                history = [];
+            }
 
             const chatSession = model.startChat({ history });
             const result = await chatSession.sendMessageStream(userInput);
@@ -166,6 +177,7 @@ export const chat = onRequest({
                 ],
                 stream: true,
                 stream_options: { include_usage: true },
+                ...(engine === "glm" ? { extra_body: { thinking: { type: "disabled" } } } : {}),
             });
 
             res.setHeader("Content-Type", "text/event-stream");

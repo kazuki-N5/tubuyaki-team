@@ -145,10 +145,10 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                   setState(() => _currentIndex = index);
                 },
                 children: const [
-                  HistoryPage(),
                   RecordingPage(),
                   ChatPage(),
                   SummaryPage(),
+                  HistoryPage(),
                   SettingsPage(),
                 ],
               ),
@@ -174,10 +174,6 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                   },
                   items: const [
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.calendar_month),
-                      label: '履歴',
-                    ),
-                    BottomNavigationBarItem(
                       icon: Icon(Icons.edit_note),
                       label: '記録',
                     ),
@@ -188,6 +184,10 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                     BottomNavigationBarItem(
                       icon: Icon(Icons.nightlight_round),
                       label: '日記',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.calendar_month),
+                      label: '履歴',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.settings),

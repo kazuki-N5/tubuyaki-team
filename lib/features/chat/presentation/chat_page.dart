@@ -13,9 +13,12 @@ class ChatPage extends ConsumerStatefulWidget {
   ConsumerState<ChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends ConsumerState<ChatPage> {
+class _ChatPageState extends ConsumerState<ChatPage> with AutomaticKeepAliveClientMixin {
   late final TextEditingController _textController;
   final ScrollController _scrollController = ScrollController();
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -79,6 +82,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
     final chatHistory = ref.watch(chatRepositoryProvider);
     final isLoading = ref.watch(chatServiceProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
@@ -129,7 +133,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             bottom: 16,
                           ),
                           child: Text(
-                            'AIが考え中...',
+                            '。。。',
                             style: TextStyle(
                               color: isDark
                                   ? Colors.white38
