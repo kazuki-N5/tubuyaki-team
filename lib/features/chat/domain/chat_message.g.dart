@@ -21,16 +21,13 @@ class ChatMessageAdapter extends TypeAdapter<_$ChatMessageImpl> {
       createdAt: fields[1] as DateTime,
       isFromUser: fields[2] as bool,
       characterId: fields[3] as String?,
-      promptTokens: fields[4] as int?,
-      responseTokens: fields[5] as int?,
-      totalTokens: fields[6] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, _$ChatMessageImpl obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(4)
       ..writeByte(0)
       ..write(obj.text)
       ..writeByte(1)
@@ -38,13 +35,7 @@ class ChatMessageAdapter extends TypeAdapter<_$ChatMessageImpl> {
       ..writeByte(2)
       ..write(obj.isFromUser)
       ..writeByte(3)
-      ..write(obj.characterId)
-      ..writeByte(4)
-      ..write(obj.promptTokens)
-      ..writeByte(5)
-      ..write(obj.responseTokens)
-      ..writeByte(6)
-      ..write(obj.totalTokens);
+      ..write(obj.characterId);
   }
 
   @override
@@ -68,9 +59,6 @@ _$ChatMessageImpl _$$ChatMessageImplFromJson(Map<String, dynamic> json) =>
       createdAt: DateTime.parse(json['createdAt'] as String),
       isFromUser: json['isFromUser'] as bool? ?? true,
       characterId: json['characterId'] as String?,
-      promptTokens: (json['promptTokens'] as num?)?.toInt(),
-      responseTokens: (json['responseTokens'] as num?)?.toInt(),
-      totalTokens: (json['totalTokens'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$$ChatMessageImplToJson(_$ChatMessageImpl instance) =>
@@ -79,7 +67,4 @@ Map<String, dynamic> _$$ChatMessageImplToJson(_$ChatMessageImpl instance) =>
       'createdAt': instance.createdAt.toIso8601String(),
       'isFromUser': instance.isFromUser,
       'characterId': instance.characterId,
-      'promptTokens': instance.promptTokens,
-      'responseTokens': instance.responseTokens,
-      'totalTokens': instance.totalTokens,
     };

@@ -62,7 +62,8 @@ class SummaryService extends _$SummaryService {
         ),
       );
 
-      final prompt = """
+      final prompt =
+          """
 あなたは、ユーザーの一日のつぶやきを元に、ユーザー視点で今日を振り返る日記を作成するアシスタントです。
 
 以下の「今日のつぶやきログ」に記載されている事実と感情のみを使用して、日記を作成してください。
@@ -131,15 +132,13 @@ $mutterList
           // 保存
           ref.read(summaryRepositoryProvider.notifier).saveSummary(summary);
 
-          // チャットにも「日記」として表示（トークン情報付き）
-          final usage = response.usage;
-          ref.read(chatRepositoryProvider.notifier).addMessage(
-                "【今日の日記】\n${summary.content}",
-                false,
-                promptTokens: usage?.promptTokens,
-                responseTokens: usage?.completionTokens,
-                totalTokens: usage?.totalTokens,
-              );
+          // トークン情報の詳細をログ出力
+          log("Summary Usage Data: ${response.usage}", name: 'AI_TOKEN_LOG');
+
+          // チャットにも「日記」として表示
+          ref
+              .read(chatRepositoryProvider.notifier)
+              .addMessage("【今日の日記】\n${summary.content}", false);
         }
       }
     } catch (e) {

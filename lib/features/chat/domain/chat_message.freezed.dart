@@ -28,12 +28,6 @@ mixin _$ChatMessage {
   bool get isFromUser => throw _privateConstructorUsedError;
   @HiveField(3)
   String? get characterId => throw _privateConstructorUsedError;
-  @HiveField(4)
-  int? get promptTokens => throw _privateConstructorUsedError;
-  @HiveField(5)
-  int? get responseTokens => throw _privateConstructorUsedError;
-  @HiveField(6)
-  int? get totalTokens => throw _privateConstructorUsedError;
 
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
   @JsonKey(ignore: true)
@@ -51,10 +45,7 @@ abstract class $ChatMessageCopyWith<$Res> {
       {@HiveField(0) String text,
       @HiveField(1) DateTime createdAt,
       @HiveField(2) bool isFromUser,
-      @HiveField(3) String? characterId,
-      @HiveField(4) int? promptTokens,
-      @HiveField(5) int? responseTokens,
-      @HiveField(6) int? totalTokens});
+      @HiveField(3) String? characterId});
 }
 
 /// @nodoc
@@ -74,9 +65,6 @@ class _$ChatMessageCopyWithImpl<$Res, $Val extends ChatMessage>
     Object? createdAt = null,
     Object? isFromUser = null,
     Object? characterId = freezed,
-    Object? promptTokens = freezed,
-    Object? responseTokens = freezed,
-    Object? totalTokens = freezed,
   }) {
     return _then(_value.copyWith(
       text: null == text
@@ -95,18 +83,6 @@ class _$ChatMessageCopyWithImpl<$Res, $Val extends ChatMessage>
           ? _value.characterId
           : characterId // ignore: cast_nullable_to_non_nullable
               as String?,
-      promptTokens: freezed == promptTokens
-          ? _value.promptTokens
-          : promptTokens // ignore: cast_nullable_to_non_nullable
-              as int?,
-      responseTokens: freezed == responseTokens
-          ? _value.responseTokens
-          : responseTokens // ignore: cast_nullable_to_non_nullable
-              as int?,
-      totalTokens: freezed == totalTokens
-          ? _value.totalTokens
-          : totalTokens // ignore: cast_nullable_to_non_nullable
-              as int?,
     ) as $Val);
   }
 }
@@ -123,10 +99,7 @@ abstract class _$$ChatMessageImplCopyWith<$Res>
       {@HiveField(0) String text,
       @HiveField(1) DateTime createdAt,
       @HiveField(2) bool isFromUser,
-      @HiveField(3) String? characterId,
-      @HiveField(4) int? promptTokens,
-      @HiveField(5) int? responseTokens,
-      @HiveField(6) int? totalTokens});
+      @HiveField(3) String? characterId});
 }
 
 /// @nodoc
@@ -144,9 +117,6 @@ class __$$ChatMessageImplCopyWithImpl<$Res>
     Object? createdAt = null,
     Object? isFromUser = null,
     Object? characterId = freezed,
-    Object? promptTokens = freezed,
-    Object? responseTokens = freezed,
-    Object? totalTokens = freezed,
   }) {
     return _then(_$ChatMessageImpl(
       text: null == text
@@ -165,18 +135,6 @@ class __$$ChatMessageImplCopyWithImpl<$Res>
           ? _value.characterId
           : characterId // ignore: cast_nullable_to_non_nullable
               as String?,
-      promptTokens: freezed == promptTokens
-          ? _value.promptTokens
-          : promptTokens // ignore: cast_nullable_to_non_nullable
-              as int?,
-      responseTokens: freezed == responseTokens
-          ? _value.responseTokens
-          : responseTokens // ignore: cast_nullable_to_non_nullable
-              as int?,
-      totalTokens: freezed == totalTokens
-          ? _value.totalTokens
-          : totalTokens // ignore: cast_nullable_to_non_nullable
-              as int?,
     ));
   }
 }
@@ -189,10 +147,7 @@ class _$ChatMessageImpl implements _ChatMessage {
       {@HiveField(0) required this.text,
       @HiveField(1) required this.createdAt,
       @HiveField(2) this.isFromUser = true,
-      @HiveField(3) this.characterId,
-      @HiveField(4) this.promptTokens,
-      @HiveField(5) this.responseTokens,
-      @HiveField(6) this.totalTokens});
+      @HiveField(3) this.characterId});
 
   factory _$ChatMessageImpl.fromJson(Map<String, dynamic> json) =>
       _$$ChatMessageImplFromJson(json);
@@ -210,19 +165,10 @@ class _$ChatMessageImpl implements _ChatMessage {
   @override
   @HiveField(3)
   final String? characterId;
-  @override
-  @HiveField(4)
-  final int? promptTokens;
-  @override
-  @HiveField(5)
-  final int? responseTokens;
-  @override
-  @HiveField(6)
-  final int? totalTokens;
 
   @override
   String toString() {
-    return 'ChatMessage(text: $text, createdAt: $createdAt, isFromUser: $isFromUser, characterId: $characterId, promptTokens: $promptTokens, responseTokens: $responseTokens, totalTokens: $totalTokens)';
+    return 'ChatMessage(text: $text, createdAt: $createdAt, isFromUser: $isFromUser, characterId: $characterId)';
   }
 
   @override
@@ -236,19 +182,13 @@ class _$ChatMessageImpl implements _ChatMessage {
             (identical(other.isFromUser, isFromUser) ||
                 other.isFromUser == isFromUser) &&
             (identical(other.characterId, characterId) ||
-                other.characterId == characterId) &&
-            (identical(other.promptTokens, promptTokens) ||
-                other.promptTokens == promptTokens) &&
-            (identical(other.responseTokens, responseTokens) ||
-                other.responseTokens == responseTokens) &&
-            (identical(other.totalTokens, totalTokens) ||
-                other.totalTokens == totalTokens));
+                other.characterId == characterId));
   }
 
   @JsonKey(ignore: true)
   @override
-  int get hashCode => Object.hash(runtimeType, text, createdAt, isFromUser,
-      characterId, promptTokens, responseTokens, totalTokens);
+  int get hashCode =>
+      Object.hash(runtimeType, text, createdAt, isFromUser, characterId);
 
   @JsonKey(ignore: true)
   @override
@@ -269,10 +209,7 @@ abstract class _ChatMessage implements ChatMessage {
       {@HiveField(0) required final String text,
       @HiveField(1) required final DateTime createdAt,
       @HiveField(2) final bool isFromUser,
-      @HiveField(3) final String? characterId,
-      @HiveField(4) final int? promptTokens,
-      @HiveField(5) final int? responseTokens,
-      @HiveField(6) final int? totalTokens}) = _$ChatMessageImpl;
+      @HiveField(3) final String? characterId}) = _$ChatMessageImpl;
 
   factory _ChatMessage.fromJson(Map<String, dynamic> json) =
       _$ChatMessageImpl.fromJson;
@@ -289,15 +226,6 @@ abstract class _ChatMessage implements ChatMessage {
   @override
   @HiveField(3)
   String? get characterId;
-  @override
-  @HiveField(4)
-  int? get promptTokens;
-  @override
-  @HiveField(5)
-  int? get responseTokens;
-  @override
-  @HiveField(6)
-  int? get totalTokens;
   @override
   @JsonKey(ignore: true)
   _$$ChatMessageImplCopyWith<_$ChatMessageImpl> get copyWith =>

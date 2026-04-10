@@ -6,7 +6,7 @@ part of 'summary_ai_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$summaryServiceHash() => r'd6a2365e8476cc5de2a59b89bb3e969fd88e36da';
+String _$summaryServiceHash() => r'063db2f8416e731280e3c7d9d3b28eebed16c9e6';
 
 /// See also [SummaryService].
 @ProviderFor(SummaryService)
