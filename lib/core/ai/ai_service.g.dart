@@ -6,7 +6,7 @@ part of 'ai_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$aiConfigHash() => r'5c37e81ad0099f493c64add90cbb58bb77731cce';
+String _$aiConfigHash() => r'32f614e9760009b1e9c7049ecc891b4d7259d2b8';
 
 /// See also [aiConfig].
 @ProviderFor(aiConfig)
@@ -66,11 +66,9 @@ final openAiClientProvider = AutoDisposeProvider<OpenAI>.internal(
 );
 
 typedef OpenAiClientRef = AutoDisposeProviderRef<OpenAI>;
-String _$geminiClientHash() => r'befb003fc44d5449068bf018d8c44f68f0d36091';
+String _$geminiClientHash() => r'1d3cf44c345efd287a39ce910b83687280d88288';
 
-/// Gemini クライアントの取得
-///
-/// Copied from [geminiClient].
+/// See also [geminiClient].
 @ProviderFor(geminiClient)
 final geminiClientProvider = AutoDisposeProvider<GenerativeModel>.internal(
   geminiClient,

@@ -44,6 +44,19 @@ export const chat = onRequest({ cors: true, timeoutSeconds: 300 }, async (req, r
         const text = chunk.text();
         res.write(`data: ${JSON.stringify({ text })}\n\n`);
       }
+      
+      const response = await result.response;
+      const usage = response.usageMetadata;
+      if (usage) {
+        res.write(`data: ${JSON.stringify({ 
+          usage: {
+            prompt_tokens: usage.promptTokenCount,
+            completion_tokens: usage.candidatesTokenCount,
+            total_tokens: usage.totalTokenCount
+          } 
+        })}\n\n`);
+      }
+
       res.write("data: [DONE]\n\n");
       res.end();
 
@@ -62,6 +75,7 @@ export const chat = onRequest({ cors: true, timeoutSeconds: 300 }, async (req, r
           { role: "user", content: userInput },
         ],
         stream: true,
+        stream_options: { include_usage: true }, // トークン使用量を含める
       });
 
       res.setHeader("Content-Type", "text/event-stream");
@@ -70,8 +84,12 @@ export const chat = onRequest({ cors: true, timeoutSeconds: 300 }, async (req, r
 
       for await (const chunk of stream) {
         const text = chunk.choices[0]?.delta?.content || "";
+        const usage = chunk.usage;
         if (text) {
           res.write(`data: ${JSON.stringify({ text })}\n\n`);
+        }
+        if (usage) {
+          res.write(`data: ${JSON.stringify({ usage })}\n\n`);
         }
       }
       res.write("data: [DONE]\n\n");
@@ -132,7 +150,7 @@ export const generateSummary = onRequest({ cors: true, timeoutSeconds: 300 }, as
       // Geminiの場合の構造化出力（現在は簡易的にJSONレスポンスを期待するプロンプト、またはgenerateContentを使用）
       const genAI = new GoogleGenerativeAI(apiKey);
       const model = genAI.getGenerativeModel({
-        model: modelName || "gemini-1.5-flash",
+        model: modelName || "gemini-2.5-flash",
       });
 
       // Geminiでは現在ツールストリーミングが少し複雑なため、通常のgenerateContentを使用するか、
@@ -161,40 +179,56 @@ export const generateSummary = onRequest({ cors: true, timeoutSeconds: 300 }, as
         } catch (e) {}
       }
 
+      const response = await result.response;
+      const usage = response.usageMetadata;
+      if (usage) {
+        res.write(`data: ${JSON.stringify({ 
+          usage: {
+            prompt_tokens: usage.promptTokenCount,
+            completion_tokens: usage.candidatesTokenCount,
+            total_tokens: usage.totalTokenCount
+          } 
+        })}\n\n`);
+      }
+
       res.write(`data: ${JSON.stringify({ score })}\n\n`);
       res.write("data: [DONE]\n\n");
       res.end();
 
     } else {
       // OpenAI / DeepSeek
-      // ストリーミングでツール（関数呼び出し）を使う場合、引数が少しずつ届く
       const stream = await openai.chat.completions.create({
         model: modelName,
         messages: [{ role: "user", content: prompt }],
         tools: tools,
         tool_choice: { type: "function", function: { name: "save_daily_summary" } },
         stream: true,
+        stream_options: { include_usage: true },
       });
 
       res.setHeader("Content-Type", "text/event-stream");
       let argumentsText = "";
+      let finalUsage: any = null;
 
       for await (const chunk of stream) {
         const delta = chunk.choices[0]?.delta;
         const toolCall = delta?.tool_calls?.[0];
+        const usage = chunk.usage;
+
+        if (usage) {
+          finalUsage = usage;
+        }
+
         if (toolCall?.function?.arguments) {
           const part = toolCall.function.arguments;
           argumentsText += part;
-          
-          // summaryプロパティの中身が届き始めたら、それをテキストとしてストリームする
-          // (簡易的な実装。本来はJSONパーサでsummaryフィールドのみを抽出してストリームするのが望ましい)
           res.write(`data: ${JSON.stringify({ partial_arguments: part })}\n\n`);
         }
       }
 
       try {
         const finalData = JSON.parse(argumentsText);
-        res.write(`data: ${JSON.stringify({ final: finalData })}\n\n`);
+        res.write(`data: ${JSON.stringify({ final: finalData, usage: finalUsage })}\n\n`);
       } catch (e) {
         logger.error("Summary Parse Error:", e, argumentsText);
       }

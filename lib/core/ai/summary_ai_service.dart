@@ -131,11 +131,15 @@ $mutterList
           // 保存
           ref.read(summaryRepositoryProvider.notifier).saveSummary(summary);
 
-          // チャットにも「日記」として表示
+          // チャットにも「日記」として表示（トークン情報付き）
+          final usage = response.usage;
           ref.read(chatRepositoryProvider.notifier).addMessage(
-            "【今日の日記】\n${summary.content}", 
-            false,
-          );
+                "【今日の日記】\n${summary.content}",
+                false,
+                promptTokens: usage?.promptTokens,
+                responseTokens: usage?.completionTokens,
+                totalTokens: usage?.totalTokens,
+              );
         }
       }
     } catch (e) {

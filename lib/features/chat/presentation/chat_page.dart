@@ -185,16 +185,35 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             ),
                           ],
                         ),
-                        child: Text(
-                          message.text,
-                          style: TextStyle(
-                            color: isUser
-                                ? (isDark ? Colors.black : Colors.white)
-                                : (isDark
-                                      ? Colors.white.withOpacity(0.9)
-                                      : Colors.black87),
-                            fontSize: 14,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: isUser
+                              ? CrossAxisAlignment.end
+                              : CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              message.text,
+                              style: TextStyle(
+                                color: isUser
+                                    ? (isDark ? Colors.black : Colors.white)
+                                    : (isDark
+                                          ? Colors.white.withOpacity(0.9)
+                                          : Colors.black87),
+                                fontSize: 14,
+                              ),
+                            ),
+                            if (!isUser && message.totalTokens != null) ...[
+                              const SizedBox(height: 4),
+                              const Divider(height: 1, color: Colors.white24),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Tokens: In ${message.promptTokens} / Out ${message.responseTokens} / Total ${message.totalTokens}',
+                                style: TextStyle(
+                                  color: isDark ? Colors.white38 : Colors.grey,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     );

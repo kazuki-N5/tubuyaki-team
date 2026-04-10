@@ -21,24 +21,33 @@ class ChatRepository extends _$ChatRepository {
   }
 
   /// メッセージを追加する
-  void addMessage(String text, bool isFromUser) {
+  void addMessage(
+    String text,
+    bool isFromUser, {
+    int? promptTokens,
+    int? responseTokens,
+    int? totalTokens,
+  }) {
     final activeCharacter = ref.read(characterRepositoryProvider);
     final box = Hive.box<ChatMessage>('chatBox');
-    
+
     final message = ChatMessage(
       text: text,
       createdAt: DateTime.now(),
       isFromUser: isFromUser,
-      characterId: activeCharacter.id, // 現在のキャラIDを記録
+      characterId: activeCharacter.id,
+      promptTokens: promptTokens,
+      responseTokens: responseTokens,
+      totalTokens: totalTokens,
     );
-    
+
     box.add(message);
-    
+
     // 状態を現在のフィルタリングされたリストで更新
     state = box.values
         .where((m) => m.characterId == activeCharacter.id)
         .toList()
-        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   }
 
   /// 履歴をクリアする（リセット機能など）
