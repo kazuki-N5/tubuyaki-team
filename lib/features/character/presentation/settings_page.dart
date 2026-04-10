@@ -11,7 +11,6 @@ import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
 
-
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
@@ -82,9 +81,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
-                              vertical: 16,
+                              vertical: 20,
                             ),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 // アバター
                                 CircleAvatar(
@@ -112,6 +112,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
                                         isLoggedIn
@@ -137,49 +138,55 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                               : Colors.black54,
                                         ),
                                       ),
+                                      if (isLoggedIn) ...[
+                                        const SizedBox(height: 12),
+                                        Row(
+                                          children: [
+                                            // コイン表示
+                                            const Icon(
+                                              Icons.monetization_on_rounded,
+                                              size: 16,
+                                              color: Colors.amber,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              '300',
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w900,
+                                                color: isDark
+                                                    ? Colors.amber.shade200
+                                                    : Colors.amber.shade800,
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            // チャージ
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.blue.withValues(alpha: 0.1),
+                                                borderRadius: BorderRadius.circular(20),
+                                              ),
+                                              child: const Text(
+                                                'チャージ',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.blue,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
-                                if (isLoggedIn)
-                                  // コイン表示（右側にコンパクトに配置）
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? Colors.white.withValues(alpha: 0.05)
-                                          : Colors.amber.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(30),
-                                      border: Border.all(
-                                        color: isDark
-                                            ? Colors.white10
-                                            : Colors.amber.withValues(alpha: 0.2),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.monetization_on_rounded,
-                                          size: 16,
-                                          color: Colors.amber,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '300',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: isDark
-                                                ? Colors.white
-                                                : Colors.black87,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                else
+                                if (!isLoggedIn)
                                   Icon(
                                     Icons.chevron_right,
                                     color: isDark ? Colors.white24 : Colors.grey,
@@ -383,11 +390,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                                 TubuyakiDialog.show(
                                                   context: context,
                                                   title: 'パートナーとお別れ',
-                                                  message: '${char.name}とお別れしてもよろしいですか？\nこれまでの思い出も消えてしまいます。',
+                                                  message:
+                                                      '${char.name}とお別れしてもよろしいですか？\nこれまでの思い出も消えてしまいます。',
                                                   confirmLabel: 'お別れする',
                                                   cancelLabel: 'まだ一緒にいる',
-                                                  confirmColor: Colors.redAccent,
-                                                  icon: Icons.heart_broken_rounded,
+                                                  confirmColor:
+                                                      Colors.redAccent,
+                                                  icon: Icons
+                                                      .heart_broken_rounded,
                                                   onConfirm: () {
                                                     ref
                                                         .read(
@@ -395,10 +405,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                                               .notifier,
                                                         )
                                                         .delete(char.id);
-                                                    Navigator.pop(context, true);
+                                                    Navigator.pop(
+                                                      context,
+                                                      true,
+                                                    );
                                                   },
                                                 );
-
                                               },
                                               child: Container(
                                                 padding: const EdgeInsets.all(
@@ -671,7 +683,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     Navigator.pop(context, true);
                   },
                 );
-
 
                 if (confirmed == true) {
                   await ref.read(authNotifierProvider.notifier).signOut();
