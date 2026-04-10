@@ -88,7 +88,6 @@ OpenAI openAiClient(OpenAiClientRef ref) {
   return OpenAI.instance;
 }
 
-/// Gemini クライアントの取得
 @riverpod
 GenerativeModel geminiClient(GeminiClientRef ref) {
   final config = ref.watch(aiConfigProvider);
@@ -96,16 +95,10 @@ GenerativeModel geminiClient(GeminiClientRef ref) {
     model: config.modelName,
     apiKey: config.apiKey,
     safetySettings: [
-      SafetySetting(HarmCategory.harassment, HarmBlockThreshold.blockOnlyHigh),
-      SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.blockOnlyHigh),
-      SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.blockOnlyHigh),
-      SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.blockOnlyHigh),
+      SafetySetting(HarmCategory.harassment, HarmBlockThreshold.none),
+      SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.none),
+      SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.none),
+      SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.none),
     ],
-    generationConfig: GenerationConfig(
-      temperature: 1.0,
-      topP: 0.95,
-      topK: 40,
-      maxOutputTokens: 2048,
-    ),
   );
 }
