@@ -267,6 +267,18 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               ),
             ],
           ),
+          // --- デバッグ用履歴削除ボタン ---
+          Positioned(
+            top: 100, // AppBarの下あたりに配置
+            right: 16,
+            child: FloatingActionButton.small(
+              backgroundColor: Colors.red.withOpacity(0.7),
+              child: const Icon(Icons.delete_forever, color: Colors.white),
+              onPressed: () {
+                ref.read(chatRepositoryProvider.notifier).clearHistory();
+              },
+            ),
+          ),
         ],
       ),
     );

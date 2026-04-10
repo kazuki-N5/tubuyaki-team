@@ -2,21 +2,32 @@ import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 import OpenAI from "openai";
+import { defineSecret } from "firebase-functions/params";
+
+// Secretの定義
+const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+const DEEPSEEK_API_KEY = defineSecret("DEEPSEEK_API_KEY");
+const GLM_API_KEY = defineSecret("GLM_API_KEY");
 
 /**
  * AIとのチャット（ストリーミング対応）
  */
-export const chat = onRequest({ cors: true, timeoutSeconds: 300 }, async (req, res) => {
-    const { engine, apiKey, baseUrl, modelName, systemPrompt, messages, userInput } = req.body;
+export const chat = onRequest({ 
+    cors: true, 
+    timeoutSeconds: 300,
+    secrets: [GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY]
+}, async (req, res) => {
+    const { engine, modelName, systemPrompt, messages, userInput } = req.body;
 
-    if (!apiKey || !engine) {
-        res.status(400).send("Missing parameters: apiKey or engine");
+    if (!engine) {
+        res.status(400).send("Missing parameter: engine");
         return;
     }
 
     try {
         if (engine === "gemini") {
-            const genAI = new GoogleGenerativeAI(apiKey);
+            const key = GEMINI_API_KEY.value();
+            const genAI = new GoogleGenerativeAI(key);
             const model = genAI.getGenerativeModel({
                 model: modelName || "gemini-1.5-flash",
                 systemInstruction: systemPrompt,
@@ -49,9 +60,23 @@ export const chat = onRequest({ cors: true, timeoutSeconds: 300 }, async (req, r
 
         } else {
             // DeepSeek, GLM, etc. (OpenAI Compatible)
+            let key = "";
+            let baseUrl = "";
+
+            if (engine === "deepseek") {
+                key = DEEPSEEK_API_KEY.value();
+                baseUrl = "https://api.deepseek.com";
+            } else if (engine === "glm") {
+                key = GLM_API_KEY.value();
+                baseUrl = "https://open.bigmodel.cn/api/paas/v4";
+            } else {
+                key = DEEPSEEK_API_KEY.value();
+                baseUrl = "https://api.deepseek.com";
+            }
+
             const openai = new OpenAI({
-                apiKey: apiKey,
-                baseURL: baseUrl || undefined,
+                apiKey: key,
+                baseURL: baseUrl,
             });
 
             const stream = await openai.chat.completions.create({
@@ -86,58 +111,25 @@ export const chat = onRequest({ cors: true, timeoutSeconds: 300 }, async (req, r
 /**
  * 日記の自動生成（ストリーミング対応）
  */
-export const generateSummary = onRequest({ cors: true, timeoutSeconds: 300 }, async (req, res) => {
-    const { engine, apiKey, baseUrl, modelName, prompt } = req.body;
+export const generateSummary = onRequest({ 
+    cors: true, 
+    timeoutSeconds: 300,
+    secrets: [GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY]
+}, async (req, res) => {
+    const { engine, modelName, prompt } = req.body;
 
-    if (!apiKey || !engine) {
-        res.status(400).send("Missing parameters: apiKey or engine");
+    if (!engine) {
+        res.status(400).send("Missing parameter: engine");
         return;
     }
 
     try {
-        // 日記生成は構造化データが必要なため、一度生成してから返すか、ツール呼び出しを行う。
-        // ユーザーのリクエスト通りストリーミングを考慮しつつ、最終的にスコアも返す。
-
-        const openai = new OpenAI({
-            apiKey: apiKey,
-            baseURL: baseUrl || undefined,
-        });
-
-        // ツール定義（DeepSeekなどのOpenAI互換用）
-        const tools = [
-            {
-                type: "function" as const,
-                function: {
-                    name: "save_daily_summary",
-                    description: "ユーザーの一日のつぶやきを元に、主観的な日記形式の振り返りを作成し、感情スコアを保存します。",
-                    parameters: {
-                        type: "object",
-                        properties: {
-                            summary: {
-                                type: "string",
-                                description: "今日の出来事や心の動きを、ユーザー自身の視点（一人称）で振り返った日記形式のテキスト。",
-                            },
-                            positive_score: {
-                                type: "integer",
-                                description: "一日のポジティブ度の割合 (0-100)。",
-                            },
-                        },
-                        required: ["summary", "positive_score"],
-                    },
-                },
-            },
-        ];
-
         if (engine === "gemini") {
-            // Geminiの場合の構造化出力（現在は簡易的にJSONレスポンスを期待するプロンプト、またはgenerateContentを使用）
-            const genAI = new GoogleGenerativeAI(apiKey);
+            const key = GEMINI_API_KEY.value();
+            const genAI = new GoogleGenerativeAI(key);
             const model = genAI.getGenerativeModel({
-                model: modelName || "gemini-2.5-flash",
+                model: modelName || "gemini-1.5-flash",
             });
-
-            // Geminiでは現在ツールストリーミングが少し複雑なため、通常のgenerateContentを使用するか、
-            // ユーザーの要望に合わせてストリームしつつ最後にJSONをパースする形にする。
-            // ここでは要件に従い、ストリーミングでテキストを返しつつ、最後にスコアを付与する。
 
             const result = await model.generateContentStream(prompt + "\n最後に必ず以下の形式のJSONを含めてください: {\"positive_score\": 数値}");
 
@@ -151,7 +143,6 @@ export const generateSummary = onRequest({ cors: true, timeoutSeconds: 300 }, as
                 res.write(`data: ${JSON.stringify({ text })}\n\n`);
             }
 
-            // JSON部分の抽出（簡易的）
             const jsonMatch = fullText.match(/\{.*"positive_score".*\}/);
             let score = 50;
             if (jsonMatch) {
@@ -166,8 +157,46 @@ export const generateSummary = onRequest({ cors: true, timeoutSeconds: 300 }, as
             res.end();
 
         } else {
-            // OpenAI / DeepSeek
-            // ストリーミングでツール（関数呼び出し）を使う場合、引数が少しずつ届く
+            let key = "";
+            let baseUrl = "";
+
+            if (engine === "deepseek") {
+                key = DEEPSEEK_API_KEY.value();
+                baseUrl = "https://api.deepseek.com";
+            } else if (engine === "glm") {
+                key = GLM_API_KEY.value();
+                baseUrl = "https://open.bigmodel.cn/api/paas/v4";
+            }
+
+            const openai = new OpenAI({
+                apiKey: key,
+                baseURL: baseUrl,
+            });
+
+            const tools = [
+                {
+                    type: "function" as const,
+                    function: {
+                        name: "save_daily_summary",
+                        description: "ユーザーの一日のつぶやきを元に、主観的な日記形式の振り返りを作成し、感情スコアを保存します。",
+                        parameters: {
+                            type: "object",
+                            properties: {
+                                summary: {
+                                    type: "string",
+                                    description: "今日の出来事や心の動きを、ユーザー自身の視点（一人称）で振り返った日記形式のテキスト。",
+                                },
+                                positive_score: {
+                                    type: "integer",
+                                    description: "一日のポジティブ度の割合 (0-100)。",
+                                },
+                            },
+                            required: ["summary", "positive_score"],
+                        },
+                    },
+                },
+            ];
+
             const stream = await openai.chat.completions.create({
                 model: modelName,
                 messages: [{ role: "user", content: prompt }],
@@ -185,9 +214,6 @@ export const generateSummary = onRequest({ cors: true, timeoutSeconds: 300 }, as
                 if (toolCall?.function?.arguments) {
                     const part = toolCall.function.arguments;
                     argumentsText += part;
-
-                    // summaryプロパティの中身が届き始めたら、それをテキストとしてストリームする
-                    // (簡易的な実装。本来はJSONパーサでsummaryフィールドのみを抽出してストリームするのが望ましい)
                     res.write(`data: ${JSON.stringify({ partial_arguments: part })}\n\n`);
                 }
             }

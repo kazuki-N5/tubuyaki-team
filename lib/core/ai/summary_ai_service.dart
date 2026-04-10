@@ -5,7 +5,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:intl/intl.dart';
 import 'ai_service.dart';
 import '../../features/mutter/data/mutter_repository.dart';
-import '../../features/chat/data/chat_repository.dart';
 import '../../features/summary/data/summary_repository.dart';
 import '../../features/summary/domain/daily_summary.dart';
 
