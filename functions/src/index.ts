@@ -8,6 +8,56 @@ import { defineSecret } from "firebase-functions/params";
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const DEEPSEEK_API_KEY = defineSecret("DEEPSEEK_API_KEY");
 const GLM_API_KEY = defineSecret("GLM_API_KEY");
+const XAI_API_KEY = defineSecret("XAI_API_KEY");
+
+/**
+ * 画像生成 (xAI Grok)
+ */
+export const generateImage = onRequest({
+    region: "asia-northeast1",
+    cors: true,
+    timeoutSeconds: 300,
+    secrets: [XAI_API_KEY]
+}, async (req, res) => {
+    const { prompt, model, aspectRatio } = req.body;
+
+    if (!prompt) {
+        res.status(400).send("Missing parameter: prompt");
+        return;
+    }
+
+    try {
+        const key = XAI_API_KEY.value();
+        const openai = new OpenAI({
+            apiKey: key,
+            baseURL: "https://api.x.ai/v1",
+        });
+
+        logger.info("--- IMAGE GENERATION INPUT ---", {
+            prompt,
+            model: model || "grok-imagine-image",
+            aspectRatio
+        });
+
+        const response = await openai.images.generate({
+            model: model || "grok-imagine-image",
+            prompt: prompt,
+            response_format: "b64_json",
+            // @ts-ignore - xAI specific field
+            aspect_ratio: aspectRatio || "9:19.5", // アプリのアイコン枠に合わせる
+        });
+
+        const b64Data = response.data[0].b64_json;
+
+        logger.info("--- IMAGE GENERATION SUCCESS ---");
+
+        res.json({ b64_json: b64Data });
+
+    } catch (error: any) {
+        logger.error("Image Generation Error:", error);
+        res.status(500).send(error.message);
+    }
+});
 
 /**
  * AIとのチャット（ストリーミング対応）

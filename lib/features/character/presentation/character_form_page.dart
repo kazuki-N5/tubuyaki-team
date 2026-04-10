@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
@@ -10,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:tubuyaki/core/presentation/widgets/animated_background.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
+import 'package:tubuyaki/core/ai/image_ai_service.dart';
 
 class CharacterFormPage extends ConsumerStatefulWidget {
   final Character? character;
@@ -110,20 +112,60 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   }
 
   void _onStartGeneration() async {
+    if (_promptController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('見た目の説明を入力してください')),
+      );
+      return;
+    }
+
     setState(() {
       _isGenerating = true;
     });
 
-    // TODO: ここで実際の画像生成APIを呼び出す
-    // 5秒間の模擬生成時間
-    await Future.delayed(const Duration(seconds: 5));
+    try {
+      // プロンプトの構築
+      String finalPrompt = _promptController.text;
+      if (_selectedReferenceFeatures.isNotEmpty) {
+        finalPrompt += " Focus on ${_selectedReferenceFeatures.join(', ')}.";
+      }
+      if (_additionalController.text.isNotEmpty) {
+        finalPrompt += " ${_additionalController.text}";
+      }
 
-    if (mounted) {
-      setState(() {
-        _isGenerating = false;
-        _hasGeneratedTemp = true;
-        _tempPreviewPath = 'assets/oneesann.png'; // 修正: モック用の画像パスをセット
-      });
+      final b64 = await ref.read(imageAiServiceProvider.notifier).generateImage(
+        prompt: finalPrompt,
+      );
+
+      if (b64 != null && mounted) {
+        final bytes = base64Decode(b64);
+        final appDocDir = await getApplicationDocumentsDirectory();
+        final fileName = 'generated_${DateTime.now().millisecondsSinceEpoch}.png';
+        final filePath = p.join(appDocDir.path, fileName);
+        await File(filePath).writeAsBytes(bytes);
+
+        setState(() {
+          _isGenerating = false;
+          _hasGeneratedTemp = true;
+          _tempPreviewPath = filePath;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isGenerating = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('画像の生成に失敗しました')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isGenerating = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('エラーが発生しました: $e')),
+        );
+      }
     }
   }
 
@@ -217,7 +259,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     setState(() {
       _finalImagePath = _tempPreviewPath;
       _finalImageAssetPath = _tempPreviewPath;
-      _isLocalFile = false;
+      _isLocalFile = true; // 生成された画像はローカルファイルとして扱う
       _isPopupVisible = false;
     });
   }
@@ -528,7 +570,9 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.asset(_tempPreviewPath!, fit: BoxFit.cover),
+                child: _tempPreviewPath!.startsWith('assets/')
+                    ? Image.asset(_tempPreviewPath!, fit: BoxFit.cover)
+                    : Image.file(File(_tempPreviewPath!), fit: BoxFit.cover),
               ),
             ),
             const SizedBox(height: 24),
