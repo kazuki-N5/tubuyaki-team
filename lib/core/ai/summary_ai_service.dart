@@ -1,9 +1,10 @@
 import 'dart:developer';
 import 'dart:convert';
-import 'package:dart_openai/dart_openai.dart';
+import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:intl/intl.dart';
 import 'ai_service.dart';
+import '../providers/settings_provider.dart';
 import '../../features/mutter/data/mutter_repository.dart';
 import '../../features/summary/data/summary_repository.dart';
 import '../../features/summary/domain/daily_summary.dart';
@@ -36,33 +37,11 @@ class SummaryService extends _$SummaryService {
       }
 
       final config = ref.read(deepSeekConfigProvider);
-      ref.read(deepSeekClientProvider);
 
       // --- プロンプト構築 ---
       final mutterList = todayMutters.map((m) => "- ${m.content}").join("\n");
 
-      final tool = OpenAIToolModel(
-        type: "function",
-        function: OpenAIFunctionModel.withParameters(
-          name: 'save_daily_summary',
-          description: 'ユーザーの一日のつぶやきを元に、主観的な日記形式の振り返りを作成し、感情スコアを保存します。',
-          parameters: [
-            OpenAIFunctionProperty.string(
-              name: 'summary',
-              description: '今日の出来事や心の動きを、ユーザー自身の視点（一人称）で振り返った日記形式のテキスト。',
-              isRequired: true,
-            ),
-            OpenAIFunctionProperty.integer(
-              name: 'positive_score',
-              description: '一日のポジティブ度の割合 (0-100)。残りの割合は自動的にネガティブ度として計算されます。',
-              isRequired: true,
-            ),
-          ],
-        ),
-      );
-
-      final prompt =
-          """
+      final prompt = """
 あなたは、ユーザーの一日のつぶやきを元に、ユーザー視点で今日を振り返る日記を作成するアシスタントです。
 
 以下の「今日のつぶやきログ」に記載されている事実と感情のみを使用して、日記を作成してください。
