@@ -13,6 +13,7 @@ const GLM_API_KEY = defineSecret("GLM_API_KEY");
  * AIとのチャット（ストリーミング対応）
  */
 export const chat = onRequest({ 
+    region: "asia-northeast1",
     cors: true, 
     timeoutSeconds: 300,
     secrets: [GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY]
@@ -112,6 +113,7 @@ export const chat = onRequest({
  * 日記の自動生成（ストリーミング対応）
  */
 export const generateSummary = onRequest({ 
+    region: "asia-northeast1",
     cors: true, 
     timeoutSeconds: 300,
     secrets: [GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY]
