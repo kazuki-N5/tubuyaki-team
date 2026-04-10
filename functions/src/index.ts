@@ -46,16 +46,35 @@ export const chat = onRequest({
             }));
 
             const chatSession = model.startChat({ history });
-            const result = await chatSession.sendMessageStream(userInput);
+            
+            logger.info("--- CHAT INPUT (GEMINI) ---", {
+                modelName: modelName || "gemini-1.5-flash",
+                systemPrompt,
+                historyCount: history.length,
+                userInput
+            });
 
             res.setHeader("Content-Type", "text/event-stream");
             res.setHeader("Cache-Control", "no-cache");
             res.setHeader("Connection", "keep-alive");
 
+            let fullText = "";
+            let usageMetadata = null;
+
             for await (const chunk of result.stream) {
                 const text = chunk.text();
+                fullText += text;
+                if (chunk.usageMetadata) {
+                    usageMetadata = chunk.usageMetadata;
+                }
                 res.write(`data: ${JSON.stringify({ text })}\n\n`);
             }
+
+            logger.info("--- CHAT OUTPUT (GEMINI) ---", {
+                fullText,
+                usage: usageMetadata
+            });
+
             res.write("data: [DONE]\n\n");
             res.end();
 
@@ -80,6 +99,13 @@ export const chat = onRequest({
                 baseURL: baseUrl,
             });
 
+            logger.info(`--- CHAT INPUT (${engine.toUpperCase()}) ---`, {
+                modelName,
+                systemPrompt,
+                messages,
+                userInput
+            });
+
             const stream = await openai.chat.completions.create({
                 model: modelName,
                 messages: [
@@ -88,18 +114,32 @@ export const chat = onRequest({
                     { role: "user", content: userInput },
                 ],
                 stream: true,
+                stream_options: { include_usage: true },
             });
 
             res.setHeader("Content-Type", "text/event-stream");
             res.setHeader("Cache-Control", "no-cache");
             res.setHeader("Connection", "keep-alive");
 
+            let fullText = "";
+            let usageData = null;
+
             for await (const chunk of stream) {
                 const text = chunk.choices[0]?.delta?.content || "";
                 if (text) {
+                    fullText += text;
                     res.write(`data: ${JSON.stringify({ text })}\n\n`);
                 }
+                if ((chunk as any).usage) {
+                    usageData = (chunk as any).usage;
+                }
             }
+
+            logger.info(`--- CHAT OUTPUT (${engine.toUpperCase()}) ---`, {
+                fullText,
+                usage: usageData
+            });
+
             res.write("data: [DONE]\n\n");
             res.end();
         }
@@ -130,20 +170,33 @@ export const generateSummary = onRequest({
             const key = GEMINI_API_KEY.value();
             const genAI = new GoogleGenerativeAI(key);
             const model = genAI.getGenerativeModel({
-                model: modelName || "gemini-2.5-flash",
+                model: modelName || "gemini-1.5-flash",
             });
 
-            const result = await model.generateContentStream(prompt + "\n最後に必ず以下の形式のJSONを含めてください: {\"positive_score\": 数値}");
+            const finalPrompt = prompt + "\n最後に必ず以下の形式のJSONを含めてください: {\"positive_score\": 数値}";
+            logger.info("--- SUMMARY INPUT (GEMINI) ---", { prompt: finalPrompt });
+
+            const result = await model.generateContentStream(finalPrompt);
 
             res.setHeader("Content-Type", "text/event-stream");
             res.setHeader("Cache-Control", "no-cache");
 
             let fullText = "";
+            let usageMetadata = null;
+
             for await (const chunk of result.stream) {
                 const text = chunk.text();
                 fullText += text;
+                if (chunk.usageMetadata) {
+                    usageMetadata = chunk.usageMetadata;
+                }
                 res.write(`data: ${JSON.stringify({ text })}\n\n`);
             }
+
+            logger.info("--- SUMMARY OUTPUT (GEMINI) ---", {
+                fullText,
+                usage: usageMetadata
+            });
 
             const jsonMatch = fullText.match(/\{.*"positive_score".*\}/);
             let score = 50;
@@ -175,6 +228,8 @@ export const generateSummary = onRequest({
                 baseURL: baseUrl,
             });
 
+            logger.info(`--- SUMMARY INPUT (${engine.toUpperCase()}) ---`, { prompt });
+
             const tools = [
                 {
                     type: "function" as const,
@@ -205,10 +260,12 @@ export const generateSummary = onRequest({
                 tools: tools,
                 tool_choice: { type: "function", function: { name: "save_daily_summary" } },
                 stream: true,
+                stream_options: { include_usage: true },
             });
 
             res.setHeader("Content-Type", "text/event-stream");
             let argumentsText = "";
+            let usageData = null;
 
             for await (const chunk of stream) {
                 const delta = chunk.choices[0]?.delta;
@@ -218,7 +275,15 @@ export const generateSummary = onRequest({
                     argumentsText += part;
                     res.write(`data: ${JSON.stringify({ partial_arguments: part })}\n\n`);
                 }
+                if ((chunk as any).usage) {
+                    usageData = (chunk as any).usage;
+                }
             }
+
+            logger.info(`--- SUMMARY OUTPUT (${engine.toUpperCase()}) ---`, {
+                argumentsText,
+                usage: usageData
+            });
 
             try {
                 const finalData = JSON.parse(argumentsText);
