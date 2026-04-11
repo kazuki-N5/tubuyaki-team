@@ -6,7 +6,7 @@ part of 'ai_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$aiConfigHash() => r'6a7568b3a55e97f2ea5c7c597d5b14640a410470';
+String _$aiConfigHash() => r'77fd519892d1729e53efd0d709c380b938c595c2';
 
 /// See also [aiConfig].
 @ProviderFor(aiConfig)
@@ -20,7 +20,7 @@ final aiConfigProvider = AutoDisposeProvider<AIConfig>.internal(
 );
 
 typedef AiConfigRef = AutoDisposeProviderRef<AIConfig>;
-String _$deepSeekConfigHash() => r'611e21b87bc3244a9df9c182135f7aff9e38a9ef';
+String _$deepSeekConfigHash() => r'585477b1447d4e566d1f0bd75a4cde27c79e9f61';
 
 /// See also [deepSeekConfig].
 @ProviderFor(deepSeekConfig)

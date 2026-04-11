@@ -29,12 +29,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   // Controllers for image generation
   final _promptController = TextEditingController();
   final _additionalController = TextEditingController();
-  final _analysisModelController = TextEditingController(
-    text: 'gemini-2.5-flash-lite',
-  );
-  final _generationModelController = TextEditingController(
-    text: 'grok-imagine-image',
-  );
 
   String _selectedRelationship = '友達';
   String _selectedTone = '丁寧・敬語';
@@ -132,7 +126,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     });
 
     try {
-      String? finalPrompt;
       String? sourceImageB64;
 
       if (_selectedSourceImage != null) {
@@ -150,7 +143,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
           analysisResult = await ref.read(imageAiServiceProvider.notifier).analyzeImage(
                 base64Image: sourceImageB64,
                 referenceFeatures: _selectedReferenceFeatures,
-                model: _analysisModelController.text,
               );
         }
 
@@ -171,7 +163,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             analysisResult: analysisResult,
             userPrompt: _promptController.text,
             additionalInstructions: _additionalController.text,
-            model: _generationModelController.text,
             aspectRatio: '1:1',
             imageUrl: _activeTabIndex == 1 ? sourceImageB64 : null,
           );
@@ -843,48 +834,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             _additionalController,
             '例: 目を少し大きく、微笑んでいる表情に...',
             maxLines: 2,
-          ),
-          const SizedBox(height: 32),
-          _buildSectionTitle('AIモデル詳細設定'),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '分析 (Gemini)',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 4),
-                    _buildTextField(
-                      _analysisModelController,
-                      '分析モデル名',
-                      maxLines: 1,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '生成 (Grok)',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 4),
-                    _buildTextField(
-                      _generationModelController,
-                      '生成モデル名',
-                      maxLines: 1,
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
           const SizedBox(height: 32),
           _buildStartGenerationButton(isDark),
