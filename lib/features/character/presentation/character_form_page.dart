@@ -29,6 +29,12 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   // Controllers for image generation
   final _promptController = TextEditingController();
   final _additionalController = TextEditingController();
+  final _analysisModelController = TextEditingController(
+    text: 'gemini-2.5-flash-lite',
+  );
+  final _generationModelController = TextEditingController(
+    text: 'grok-imagine-image',
+  );
 
   String _selectedRelationship = '友達';
   String _selectedTone = '丁寧・敬語';
@@ -114,9 +120,9 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
 
   void _onStartGeneration() async {
     if (_promptController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('見た目の説明を入力してください')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('見た目の説明を入力してください')));
       return;
     }
 
@@ -134,45 +140,41 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
         sourceImageB64 = base64Encode(bytes);
       }
 
+      String? analysisResult;
+
       if (_activeTabIndex == 0) {
         // 画像生成タブ: 分析(Gemini) -> 生成(Grok)
         setState(() => _generationMessage = '写真分析中...');
 
-        String analysisPrompt =
-            "Analyze this image and extract descriptive tags (keywords) for image generation. "
-            "Focus specifically on: ${_selectedReferenceFeatures.isEmpty ? 'everything' : _selectedReferenceFeatures.join(', ')}. "
-            "Output ONLY a comma-separated list of English tags.";
-
-        String? analysisResult;
         if (sourceImageB64 != null) {
-          analysisResult = await ref
-              .read(imageAiServiceProvider.notifier)
-              .analyzeImage(
+          analysisResult = await ref.read(imageAiServiceProvider.notifier).analyzeImage(
                 base64Image: sourceImageB64,
-                prompt: analysisPrompt,
+                referenceFeatures: _selectedReferenceFeatures,
+                model: _analysisModelController.text,
               );
         }
 
-        setState(() => _generationMessage = '画像を生成しています...');
-
-        // プロンプトを構築
-        List<String> promptParts = [];
-        if (analysisResult != null) promptParts.add(analysisResult);
-        promptParts.add(_promptController.text);
-        if (_additionalController.text.isNotEmpty) {
-          promptParts.add(_additionalController.text);
+        // 分析完了テスト (テスト中はここでリターン)
+        if (analysisResult != null && mounted) {
+          setState(() => _isGenerating = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gemini分析完了: $analysisResult')),
+          );
+          return; 
         }
-        finalPrompt = promptParts.join(', ');
       } else {
         // 画像編集タブ: 直接Grok
         setState(() => _generationMessage = '画像を生成しています...');
-        finalPrompt = _promptController.text;
       }
 
       final b64 = await ref.read(imageAiServiceProvider.notifier).generateImage(
-        prompt: finalPrompt,
-        imageUrl: _activeTabIndex == 1 ? sourceImageB64 : null, // 編集タブのみソース画像を渡す
-      );
+            analysisResult: analysisResult,
+            userPrompt: _promptController.text,
+            additionalInstructions: _additionalController.text,
+            model: _generationModelController.text,
+            aspectRatio: '1:1',
+            imageUrl: _activeTabIndex == 1 ? sourceImageB64 : null,
+          );
 
       if (b64 != null && mounted) {
         final bytes = base64Decode(b64);
@@ -191,18 +193,18 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
         setState(() {
           _isGenerating = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('画像の生成に失敗しました')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('画像の生成に失敗しました')));
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isGenerating = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('エラーが発生しました: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('エラーが発生しました: $e')));
       }
     }
   }
@@ -225,7 +227,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
         Navigator.pop(context, true);
       },
     );
-
   }
 
   Future<void> _onUploadPressed() async {
@@ -291,7 +292,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
 
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
-
 
   void _onUseThisImage() {
     setState(() {
@@ -762,7 +762,20 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   }
 
   Widget _buildGenerateTabContent(bool isDark) {
-    final referenceOptions = ['髪型', '顔', 'カラー', '構図', '服装'];
+    final referenceOptions = [
+      '全体',
+      '顔',
+      '髪型',
+      '服装',
+      'カラー',
+      '構図',
+      '背景',
+      'ライティング',
+      'ポーズ',
+      '画風',
+      '小物',
+      '雰囲気',
+    ];
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       child: Column(
@@ -830,6 +843,48 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             _additionalController,
             '例: 目を少し大きく、微笑んでいる表情に...',
             maxLines: 2,
+          ),
+          const SizedBox(height: 32),
+          _buildSectionTitle('AIモデル詳細設定'),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '分析 (Gemini)',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 4),
+                    _buildTextField(
+                      _analysisModelController,
+                      '分析モデル名',
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '生成 (Grok)',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 4),
+                    _buildTextField(
+                      _generationModelController,
+                      '生成モデル名',
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 32),
           _buildStartGenerationButton(isDark),

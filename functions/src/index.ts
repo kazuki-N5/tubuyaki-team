@@ -33,7 +33,7 @@ export const analyzeImage = onRequest({
             model: "gemini-2.5-flash-lite",
         });
 
-        logger.info("--- IMAGE ANALYSIS INPUT (GEMINI) ---", { prompt });
+        logger.info("--- IMAGE ANALYSIS START ---", { model: "gemini-2.5-flash-lite", prompt });
 
         const result = await model.generateContent([
             prompt || "Analyze this image and extract tags for image generation.",
