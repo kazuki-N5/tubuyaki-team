@@ -773,6 +773,12 @@ class SettingsPage extends HookConsumerWidget {
       context: context,
       builder: (context) => Container(
         height: 300,
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          children: [
             SizedBox(
               height: 200,
               child: CupertinoDatePicker(
