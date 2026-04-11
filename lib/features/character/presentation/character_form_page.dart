@@ -146,13 +146,11 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
               );
         }
 
-        // 分析完了テスト (テスト中はここでリターン)
+        // 分析完了通知 (必要であれば残しますが、生成に進むため return は削除)
         if (analysisResult != null && mounted) {
-          setState(() => _isGenerating = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Gemini分析完了: $analysisResult')),
+            SnackBar(content: Text('分析完了: 生成を開始します')),
           );
-          return; 
         }
       } else {
         // 画像編集タブ: 直接Grok
