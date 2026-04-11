@@ -30,10 +30,10 @@ export const analyzeImage = onRequest({
         const key = GEMINI_API_KEY.value();
         const genAI = new GoogleGenerativeAI(key);
         const model = genAI.getGenerativeModel({
-            model: "gemini-2.0-flash-lite-preview-02-05", // 最新のGemini 2.0 Flash Lite
+            model: "gemini-2.0-flash-lite-preview-02-05",
         });
 
-        logger.info("--- IMAGE ANALYSIS INPUT ---", { prompt });
+        logger.info("--- IMAGE ANALYSIS INPUT (GEMINI) ---", { prompt });
 
         const result = await model.generateContent([
             prompt || "Analyze this image and extract tags for image generation.",
@@ -46,13 +46,18 @@ export const analyzeImage = onRequest({
         ]);
 
         const text = result.response.text();
-        logger.info("--- IMAGE ANALYSIS OUTPUT ---", { text });
+        const usage = result.response.usageMetadata;
+
+        logger.info("--- IMAGE ANALYSIS OUTPUT (GEMINI) ---", { 
+            text, 
+            usage: usage // トークン使用量を記録
+        });
 
         res.json({ text });
 
     } catch (error: any) {
-        logger.error("Image Analysis Error:", error);
-        res.status(500).send(error.message);
+        logger.error("--- IMAGE ANALYSIS ERROR ---", error);
+        res.status(500).send("Analysis failed"); // フロント側には簡潔なメッセージを返す
     }
 });
 
@@ -75,15 +80,14 @@ export const generateImage = onRequest({
     try {
         const key = XAI_API_KEY.value();
         
-        logger.info("--- IMAGE GENERATION INPUT ---", {
+        const generationModel = model || "grok-imagine-image";
+        logger.info("--- IMAGE GENERATION INPUT (GROK) ---", {
             prompt,
-            model: model || "grok-imagine-image",
+            model: generationModel,
             aspectRatio,
             has_image: !!image_url
         });
 
-        // OpenAI SDKの images.generate は image_url を受け付けない可能性があるため、直接 fetch を使用するか
-        // もしくは axios 等でリクエストを投げる。ここでは fetch 的な挙動を行うために OpenAI インスタンスを使わず直接リクエスト。
         const response = await fetch("https://api.x.ai/v1/images/generations", {
             method: "POST",
             headers: {
@@ -91,33 +95,35 @@ export const generateImage = onRequest({
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                model: model || "grok-imagine-image",
+                model: generationModel,
                 prompt: prompt,
                 response_format: "b64_json",
                 aspect_ratio: aspectRatio || "9:19.5",
-                image_url: image_url // 画像を渡すことで Image-to-Image (編集) として機能
+                image_url: image_url
             })
         });
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(`xAI API Error: ${response.status} ${errorText}`);
+            logger.error("--- IMAGE GENERATION API ERROR ---", { status: response.status, errorText });
+            throw new Error(`Grok API Error: ${response.status}`);
         }
 
         const data = await response.json() as any;
         const b64Data = data.data?.[0]?.b64_json;
 
         if (!b64Data) {
-            throw new Error("No image data received from xAI");
+            logger.error("--- IMAGE GENERATION DATA ERROR ---", "No b64_json in response");
+            throw new Error("No image data received");
         }
 
-        logger.info("--- IMAGE GENERATION SUCCESS ---");
+        logger.info("--- IMAGE GENERATION SUCCESS (GROK) ---");
 
         res.json({ b64_json: b64Data });
 
     } catch (error: any) {
-        logger.error("Image Generation Error:", error);
-        res.status(500).send(error.message);
+        logger.error("--- IMAGE GENERATION ERROR ---", error);
+        res.status(500).send("Generation failed"); // フロント側には簡潔なメッセージを返す
     }
 });
 
