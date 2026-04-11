@@ -55,7 +55,7 @@ class ImageAiService extends _$ImageAiService {
         body: jsonEncode({
           'image': base64Image,
           'prompt': prompt,
-          if (model != null) 'model': model,
+          'model': model ?? 'gemini-2.5-flash-lite',
         }),
       );
 
