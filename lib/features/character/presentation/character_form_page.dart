@@ -45,6 +45,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   int _activeTabIndex = 0;
   bool _isPopupVisible = false;
   bool _isGenerating = false;
+  String _generationMessage = '画像を生成しています...';
   bool _hasGeneratedTemp = false;
 
   @override
@@ -121,26 +122,63 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
 
     setState(() {
       _isGenerating = true;
+      _generationMessage = '画像を生成しています...';
     });
 
     try {
-      // プロンプトの構築
-      String finalPrompt = _promptController.text;
-      if (_selectedReferenceFeatures.isNotEmpty) {
-        finalPrompt += " Focus on ${_selectedReferenceFeatures.join(', ')}.";
+      String? finalPrompt;
+      String? sourceImageB64;
+
+      if (_selectedSourceImage != null) {
+        final bytes = await File(_selectedSourceImage!).readAsBytes();
+        sourceImageB64 = base64Encode(bytes);
       }
-      if (_additionalController.text.isNotEmpty) {
-        finalPrompt += " ${_additionalController.text}";
+
+      if (_activeTabIndex == 0) {
+        // 画像生成タブ: 分析(Gemini) -> 生成(Grok)
+        setState(() => _generationMessage = '写真分析中...');
+
+        String analysisPrompt =
+            "Analyze this image and extract descriptive tags (keywords) for image generation. "
+            "Focus specifically on: ${_selectedReferenceFeatures.isEmpty ? 'everything' : _selectedReferenceFeatures.join(', ')}. "
+            "Output ONLY a comma-separated list of English tags.";
+
+        String? analysisResult;
+        if (sourceImageB64 != null) {
+          analysisResult = await ref
+              .read(imageAiServiceProvider.notifier)
+              .analyzeImage(
+                base64Image: sourceImageB64,
+                prompt: analysisPrompt,
+              );
+        }
+
+        setState(() => _generationMessage = '画像を生成しています...');
+
+        // プロンプトを構築
+        List<String> promptParts = [];
+        if (analysisResult != null) promptParts.add(analysisResult);
+        promptParts.add(_promptController.text);
+        if (_additionalController.text.isNotEmpty) {
+          promptParts.add(_additionalController.text);
+        }
+        finalPrompt = promptParts.join(', ');
+      } else {
+        // 画像編集タブ: 直接Grok
+        setState(() => _generationMessage = '画像を生成しています...');
+        finalPrompt = _promptController.text;
       }
 
       final b64 = await ref.read(imageAiServiceProvider.notifier).generateImage(
         prompt: finalPrompt,
+        imageUrl: _activeTabIndex == 1 ? sourceImageB64 : null, // 編集タブのみソース画像を渡す
       );
 
       if (b64 != null && mounted) {
         final bytes = base64Decode(b64);
         final appDocDir = await getApplicationDocumentsDirectory();
-        final fileName = 'generated_${DateTime.now().millisecondsSinceEpoch}.png';
+        final fileName =
+            'generated_${DateTime.now().millisecondsSinceEpoch}.png';
         final filePath = p.join(appDocDir.path, fileName);
         await File(filePath).writeAsBytes(bytes);
 
@@ -541,7 +579,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             const CircularProgressIndicator(color: Colors.grey),
             const SizedBox(height: 24),
             Text(
-              '画像を生成しています...',
+              _generationMessage,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,

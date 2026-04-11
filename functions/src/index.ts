@@ -11,6 +11,52 @@ const GLM_API_KEY = defineSecret("GLM_API_KEY");
 const XAI_API_KEY = defineSecret("XAI_API_KEY");
 
 /**
+ * 画像分析 (Gemini 2.0 Flash Lite)
+ */
+export const analyzeImage = onRequest({
+    region: "asia-northeast1",
+    cors: true,
+    timeoutSeconds: 300,
+    secrets: [GEMINI_API_KEY]
+}, async (req, res) => {
+    const { image, prompt } = req.body;
+
+    if (!image) {
+        res.status(400).send("Missing parameter: image (base64)");
+        return;
+    }
+
+    try {
+        const key = GEMINI_API_KEY.value();
+        const genAI = new GoogleGenerativeAI(key);
+        const model = genAI.getGenerativeModel({
+            model: "gemini-2.0-flash-lite-preview-02-05", // 最新のGemini 2.0 Flash Lite
+        });
+
+        logger.info("--- IMAGE ANALYSIS INPUT ---", { prompt });
+
+        const result = await model.generateContent([
+            prompt || "Analyze this image and extract tags for image generation.",
+            {
+                inlineData: {
+                    data: image,
+                    mimeType: "image/jpeg"
+                }
+            }
+        ]);
+
+        const text = result.response.text();
+        logger.info("--- IMAGE ANALYSIS OUTPUT ---", { text });
+
+        res.json({ text });
+
+    } catch (error: any) {
+        logger.error("Image Analysis Error:", error);
+        res.status(500).send(error.message);
+    }
+});
+
+/**
  * 画像生成 (xAI Grok)
  */
 export const generateImage = onRequest({
@@ -19,7 +65,7 @@ export const generateImage = onRequest({
     timeoutSeconds: 300,
     secrets: [XAI_API_KEY]
 }, async (req, res) => {
-    const { prompt, model, aspectRatio } = req.body;
+    const { prompt, model, aspectRatio, image_url } = req.body;
 
     if (!prompt) {
         res.status(400).send("Missing parameter: prompt");
@@ -28,26 +74,39 @@ export const generateImage = onRequest({
 
     try {
         const key = XAI_API_KEY.value();
-        const openai = new OpenAI({
-            apiKey: key,
-            baseURL: "https://api.x.ai/v1",
-        });
-
+        
         logger.info("--- IMAGE GENERATION INPUT ---", {
             prompt,
             model: model || "grok-imagine-image",
-            aspectRatio
+            aspectRatio,
+            has_image: !!image_url
         });
 
-        const response = await openai.images.generate({
-            model: model || "grok-imagine-image",
-            prompt: prompt,
-            response_format: "b64_json",
-            // @ts-ignore - xAI specific field
-            aspect_ratio: aspectRatio || "9:19.5", // アプリのアイコン枠に合わせる
+        // OpenAI SDKの images.generate は image_url を受け付けない可能性があるため、直接 fetch を使用するか
+        // もしくは axios 等でリクエストを投げる。ここでは fetch 的な挙動を行うために OpenAI インスタンスを使わず直接リクエスト。
+        const response = await fetch("https://api.x.ai/v1/images/generations", {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${key}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                model: model || "grok-imagine-image",
+                prompt: prompt,
+                response_format: "b64_json",
+                aspect_ratio: aspectRatio || "9:19.5",
+                image_url: image_url // 画像を渡すことで Image-to-Image (編集) として機能
+            })
         });
 
-        const b64Data = response.data?.[0]?.b64_json;
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`xAI API Error: ${response.status} ${errorText}`);
+        }
+
+        const data = await response.json() as any;
+        const b64Data = data.data?.[0]?.b64_json;
+
         if (!b64Data) {
             throw new Error("No image data received from xAI");
         }
@@ -168,7 +227,19 @@ export const chat = onRequest({
                 userInput
             });
 
-            const stream = await openai.chat.completions.create({
+            // デバッグログ: 受信したエンジンとモデルを確認
+            logger.info("Chat Request params:", { engine, modelName });
+
+            // GLMの思考モードを徹底的にオフにするためのパラメータ
+            const glmDisableThinkingParams = engine === "glm" ? {
+                thinking: { type: "disabled" },
+                extra_body: {
+                    thinking: { type: "disabled" },
+                    chat_template_kwargs: { enable_thinking: false }
+                }
+            } : {};
+
+            const stream = await (openai.chat.completions.create as any)({
                 model: modelName,
                 messages: [
                     { role: "system", content: systemPrompt },
@@ -177,7 +248,7 @@ export const chat = onRequest({
                 ],
                 stream: true,
                 stream_options: { include_usage: true },
-                ...(engine === "glm" ? { extra_body: { thinking: { type: "disabled" } } } : {}),
+                ...glmDisableThinkingParams,
             });
 
             res.setHeader("Content-Type", "text/event-stream");
