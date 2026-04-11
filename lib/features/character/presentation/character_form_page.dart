@@ -163,7 +163,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             analysisResult: analysisResult,
             userPrompt: _promptController.text,
             additionalInstructions: _additionalController.text,
-            aspectRatio: '1:1',
+            aspectRatio: '9:19.5',
             imageUrl: _activeTabIndex == 1 ? sourceImageB64 : null,
           );
 
