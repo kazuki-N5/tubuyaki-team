@@ -112,100 +112,96 @@ class TubuyakiApp extends ConsumerWidget {
   }
 }
 
-class MainLayoutScreen extends ConsumerStatefulWidget {
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+class MainLayoutScreen extends HookConsumerWidget {
   const MainLayoutScreen({super.key});
 
   @override
-  ConsumerState<MainLayoutScreen> createState() => _MainLayoutScreenState();
-}
-
-class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
-  final PageController _pageController = PageController();
-  int _currentIndex = 0;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pageController = usePageController();
+    final currentIndex = useState(0);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-      resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを固定（背景の伸縮を防止）
-      body: Stack(
-        children: [
-          // メインコンテンツ (PageView)
-          // 背景はこの各ページ内で Positioned.fill で描画されているため、
-          // Stack の最背面に置くことでフルスクリーン表示を維持する
-          Positioned.fill(
-            child: Container(
-              color: isDark ? const Color(0xFF121212) : Colors.white,
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: (index) {
-                  setState(() => _currentIndex = index);
-                },
-                children: const [
-                  RecordingPage(),
-                  ChatPage(),
-                  SummaryPage(),
-                  HistoryPage(),
-                  SettingsPage(),
+        resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを固定（背景の伸縮を防止）
+        body: Stack(
+          children: [
+            // メインコンテンツ (PageView)
+            // 背景はこの各ページ内で Positioned.fill で描画されているため、
+            // Stack の最背面に置くことでフルスクリーン表示を維持する
+            Positioned.fill(
+              child: Container(
+                color: isDark ? const Color(0xFF121212) : Colors.white,
+                child: PageView(
+                  controller: pageController,
+                  onPageChanged: (index) {
+                    currentIndex.value = index;
+                  },
+                  children: const [
+                    RecordingPage(),
+                    ChatPage(),
+                    SummaryPage(),
+                    HistoryPage(),
+                    SettingsPage(),
+                  ],
+                ),
+              ),
+            ),
+
+            // 下部の広告とナビゲーション (オーバーレイ)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 広告バナーをナビゲーションの上に表示
+                  const AdMobBannerAd(),
+                  // ボトムナビゲーションバー
+                  BottomNavigationBar(
+                    currentIndex: currentIndex.value,
+                    onTap: (index) {
+                      pageController.jumpToPage(index);
+                    },
+                    items: const [
+                      BottomNavigationBarItem(
+                        icon: Icon(Icons.edit_note),
+                        label: '記録',
+                      ),
+                      BottomNavigationBarItem(
+                        icon: Icon(Icons.chat_bubble_outline),
+                        label: '対話',
+                      ),
+                      BottomNavigationBarItem(
+                        icon: Icon(Icons.nightlight_round),
+                        label: '日記',
+                      ),
+                      BottomNavigationBarItem(
+                        icon: Icon(Icons.calendar_month),
+                        label: '履歴',
+                      ),
+                      BottomNavigationBarItem(
+                        icon: Icon(Icons.settings),
+                        label: '設定',
+                      ),
+                    ],
+                    selectedItemColor: isDark ? Colors.white : Colors.black,
+                    unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
+                    backgroundColor: isDark ? Colors.black : Colors.white,
+                    elevation: 0,
+                    type: BottomNavigationBarType.fixed,
+                  ),
                 ],
               ),
             ),
-          ),
-
-          // 下部の広告とナビゲーション (オーバーレイ)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 広告バナーをナビゲーションの上に表示
-                const AdMobBannerAd(),
-                // ボトムナビゲーションバー
-                // ボトムナビゲーションバー
-                BottomNavigationBar(
-                  currentIndex: _currentIndex,
-                  onTap: (index) {
-                    _pageController.jumpToPage(index);
-                  },
-                  items: const [
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.edit_note),
-                      label: '記録',
-                    ),
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.chat_bubble_outline),
-                      label: '対話',
-                    ),
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.nightlight_round),
-                      label: '日記',
-                    ),
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.calendar_month),
-                      label: '履歴',
-                    ),
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.settings),
-                      label: '設定',
-                    ),
-                  ],
-                  selectedItemColor: isDark ? Colors.white : Colors.black,
-                  unselectedItemColor: isDark ? Colors.white30 : Colors.black26,
-                  backgroundColor: isDark ? Colors.black : Colors.white,
-                  elevation: 0,
-                  type: BottomNavigationBarType.fixed,
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

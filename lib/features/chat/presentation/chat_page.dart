@@ -6,87 +6,63 @@ import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/chat/data/chat_repository.dart';
 import 'package:tubuyaki/core/ai/chat_ai_service.dart';
 
-class ChatPage extends ConsumerStatefulWidget {
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+class ChatPage extends HookConsumerWidget {
   const ChatPage({super.key});
 
   @override
-  ConsumerState<ChatPage> createState() => _ChatPageState();
-}
-
-class _ChatPageState extends ConsumerState<ChatPage> with AutomaticKeepAliveClientMixin {
-  late final TextEditingController _textController;
-  final ScrollController _scrollController = ScrollController();
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void initState() {
-    super.initState();
-    _textController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _textController.dispose();
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  /// メッセージ送信
-  Future<void> _sendMessage() async {
-    final text = _textController.text.trim();
-    final isLoading = ref.read(chatServiceProvider);
-
-    if (text.isNotEmpty && !isLoading) {
-      ref.read(chatRepositoryProvider.notifier).addMessage(text, true);
-      _textController.clear();
-
-      // 送信後、一番下にスクロール
-      _scrollToBottom();
-
-      // AI応答待ち
-      await ref.read(chatServiceProvider.notifier).talkToAI(text);
-
-      // 応答後、また一番下にスクロール
-      _scrollToBottom();
-    }
-  }
-
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        // reverse: true の場合、0が一番下
-        _scrollController.animateTo(
-          0,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
-
-  Widget _buildBackgroundImage(Character character) {
-    // 開発中のため画像を表示しない
-    return _errorBackground();
-  }
-
-  Widget _errorBackground() {
-    return Container(
-      color: Colors.black,
-      child: const Center(
-        child: Icon(Icons.person, size: 80, color: Colors.white24),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context); // Required for AutomaticKeepAliveClientMixin
+  Widget build(BuildContext context, WidgetRef ref) {
+    useAutomaticKeepAlive();
+    final textController = useTextEditingController();
+    final scrollController = useScrollController();
     final chatHistory = ref.watch(chatRepositoryProvider);
     final isLoading = ref.watch(chatServiceProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    void scrollToBottom() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (scrollController.hasClients) {
+          scrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    }
+
+    /// メッセージ送信
+    Future<void> sendMessage() async {
+      final text = textController.text.trim();
+      final chatLoading = ref.read(chatServiceProvider);
+
+      if (text.isNotEmpty && !chatLoading) {
+        ref.read(chatRepositoryProvider.notifier).addMessage(text, true);
+        textController.clear();
+
+        // 送信後、一番下にスクロール
+        scrollToBottom();
+
+        // AI応答待ち
+        await ref.read(chatServiceProvider.notifier).talkToAI(text);
+
+        // 応答後、また一番下にスクロール
+        scrollToBottom();
+      }
+    }
+
+    Widget buildBackgroundImage(Character character) {
+      // 開発中のため画像を表示しない
+      return Container(
+        color: Colors.black,
+        child: const Center(
+          child: Icon(Icons.person, size: 80, color: Colors.white24),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -105,13 +81,13 @@ class _ChatPageState extends ConsumerState<ChatPage> with AutomaticKeepAliveClie
         children: [
           // 背景画像 (resizeToAvoidBottomInset: false によりリサイズされない)
           Positioned.fill(
-            child: _buildBackgroundImage(activeChar),
+            child: buildBackgroundImage(activeChar),
           ),
           Column(
             children: [
               Expanded(
                 child: ListView.builder(
-                  controller: _scrollController,
+                  controller: scrollController,
                   reverse: true, // メッセージを下の入力欄側から並べる（LINE/iMessage形式）
                   padding: const EdgeInsets.only(
                     left: 16,
@@ -121,8 +97,6 @@ class _ChatPageState extends ConsumerState<ChatPage> with AutomaticKeepAliveClie
                   ),
                   itemCount: chatHistory.length + (isLoading ? 1 : 0),
                   itemBuilder: (context, index) {
-                    // reverse: true なので、index 0 が一番下に表示される
-                    
                     // AIが考え中かどうかのインジケータ
                     if (isLoading && index == 0) {
                       return Align(
@@ -221,7 +195,7 @@ class _ChatPageState extends ConsumerState<ChatPage> with AutomaticKeepAliveClie
                     children: [
                       Expanded(
                         child: TextField(
-                          controller: _textController,
+                          controller: textController,
                           style: TextStyle(
                             color: isDark ? Colors.white : Colors.black,
                           ),
@@ -252,13 +226,13 @@ class _ChatPageState extends ConsumerState<ChatPage> with AutomaticKeepAliveClie
                               borderSide: isDark ? const BorderSide(color: Colors.white24) : BorderSide.none,
                             ),
                           ),
-                          onSubmitted: (_) => _sendMessage(),
+                          onSubmitted: (_) => sendMessage(),
                         ),
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
                         icon: const Icon(Icons.send),
-                        onPressed: isLoading ? null : _sendMessage,
+                        onPressed: isLoading ? null : sendMessage,
                         style: IconButton.styleFrom(
                           backgroundColor: isDark ? Colors.white : Colors.black,
                           foregroundColor: isDark ? Colors.black : Colors.white,

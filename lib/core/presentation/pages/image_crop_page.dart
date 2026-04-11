@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-class ImageCropPage extends StatefulWidget {
+class ImageCropPage extends HookConsumerWidget {
   final ImageProvider imageProvider;
   final String title;
 
@@ -15,46 +17,41 @@ class ImageCropPage extends StatefulWidget {
   });
 
   @override
-  State<ImageCropPage> createState() => _ImageCropPageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final boundaryKey = useMemoized(() => GlobalKey());
+    final controller = useTransformationController();
 
-class _ImageCropPageState extends State<ImageCropPage> {
-  final GlobalKey _boundaryKey = GlobalKey();
-  final TransformationController _controller = TransformationController();
+    Future<void> onSave() async {
+      try {
+        final boundary = boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+        if (boundary == null) return;
 
-  Future<void> _onSave() async {
-    try {
-      final boundary = _boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) return;
+        final image = await boundary.toImage(pixelRatio: 3.0);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (byteData == null) return;
 
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
+        final bytes = byteData.buffer.asUint8List();
 
-      final bytes = byteData.buffer.asUint8List();
+        final tempDir = await getTemporaryDirectory();
+        final fileName = 'cropped_${DateTime.now().millisecondsSinceEpoch}.png';
+        final file = File('${tempDir.path}/$fileName');
+        await file.writeAsBytes(bytes);
 
-      final tempDir = await getTemporaryDirectory();
-      final fileName = 'cropped_${DateTime.now().millisecondsSinceEpoch}.png';
-      final file = File('${tempDir.path}/$fileName');
-      await file.writeAsBytes(bytes);
-
-      if (mounted) {
-        Navigator.pop(context, file.path);
+        if (context.mounted) {
+          Navigator.pop(context, file.path);
+        }
+      } catch (e) {
+        debugPrint('Error cropping image: $e');
       }
-    } catch (e) {
-      debugPrint('Error cropping image: $e');
     }
-  }
 
-  @override
-  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final size = MediaQuery.of(context).size.width * 0.8;
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : Colors.white,
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontSize: 16)),
+        title: Text(title, style: const TextStyle(fontSize: 16)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: isDark ? Colors.white : Colors.black,
@@ -64,7 +61,7 @@ class _ImageCropPageState extends State<ImageCropPage> {
         ),
         actions: [
           TextButton(
-            onPressed: _onSave,
+            onPressed: onSave,
             child: Text(
               '決定',
               style: TextStyle(
@@ -93,20 +90,20 @@ class _ImageCropPageState extends State<ImageCropPage> {
                 alignment: Alignment.center,
                 children: [
                   RepaintBoundary(
-                    key: _boundaryKey,
+                    key: boundaryKey,
                     child: Container(
                       width: size,
                       height: size,
                       color: isDark ? const Color(0xFF151515) : Colors.grey[200],
                       child: ClipOval(
                         child: InteractiveViewer(
-                          transformationController: _controller,
+                          transformationController: controller,
                           minScale: 0.1,
                           maxScale: 10.0,
                           boundaryMargin: EdgeInsets.all(size / 2),
                           child: Center(
                             child: Image(
-                              image: widget.imageProvider,
+                              image: imageProvider,
                               fit: BoxFit.contain,
                             ),
                           ),

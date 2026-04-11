@@ -8,57 +8,15 @@ import '../../character/data/character_repository.dart';
 import '../../../core/application/image_utils.dart';
 import '../../../core/presentation/widgets/character_icon.dart';
 
-class RecordingPage extends ConsumerStatefulWidget {
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+class RecordingPage extends HookConsumerWidget {
   const RecordingPage({super.key});
 
   @override
-  ConsumerState<RecordingPage> createState() => _RecordingPageState();
-}
-
-class _RecordingPageState extends ConsumerState<RecordingPage> {
-  final TextEditingController _mutterController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    _mutterController.dispose();
-    super.dispose();
-  }
-
-  /// つぶやきを追加
-  void _onAddMutter() {
-    final text = _mutterController.text.trim();
-    if (text.isNotEmpty) {
-      ref.read(mutterRepositoryProvider.notifier).addMutter(text);
-      _mutterController.clear();
-      FocusScope.of(context).unfocus();
-    }
-  }
-
-  /// Xにシェア
-  Future<void> _shareToX(String content) async {
-    final encodedContent = Uri.encodeComponent(content);
-    final url = Uri.parse(
-      'https://twitter.com/intent/tweet?text=$encodedContent',
-    );
-
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Xを開けませんでした')));
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mutterController = useTextEditingController();
     final allMutters = ref.watch(mutterRepositoryProvider);
     final character = ref.watch(characterRepositoryProvider);
 
@@ -67,6 +25,32 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    /// つぶやきを追加
+    void onAddMutter() {
+      final text = mutterController.text.trim();
+      if (text.isNotEmpty) {
+        ref.read(mutterRepositoryProvider.notifier).addMutter(text);
+        mutterController.clear();
+        FocusScope.of(context).unfocus();
+      }
+    }
+
+    /// Xにシェア
+    Future<void> shareToX(String content) async {
+      final encodedContent = Uri.encodeComponent(content);
+      final url = Uri.parse(
+        'https://twitter.com/intent/tweet?text=$encodedContent',
+      );
+
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Xを開けませんでした')));
+      }
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -197,7 +181,7 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
                                 size: 18,
                                 color: isDark ? Colors.white70 : Colors.black54,
                               ),
-                              onPressed: () => _shareToX(item.content),
+                              onPressed: () => shareToX(item.content),
                               tooltip: 'Xへシェア',
                             ),
                           ],
@@ -240,7 +224,7 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
                         ],
                       ),
                       child: TextField(
-                        controller: _mutterController,
+                        controller: mutterController,
                         style: TextStyle(
                           color: isDark ? Colors.white : Colors.black,
                         ),
@@ -259,13 +243,13 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
                             vertical: 10,
                           ),
                         ),
-                        onSubmitted: (_) => _onAddMutter(),
+                        onSubmitted: (_) => onAddMutter(),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(
-                    onPressed: _onAddMutter,
+                    onPressed: onAddMutter,
                     icon: const Icon(Icons.send),
                     style: IconButton.styleFrom(
                       backgroundColor: isDark ? Colors.white : Colors.black,

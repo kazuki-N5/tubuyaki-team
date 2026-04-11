@@ -16,38 +16,30 @@ import '../../character/data/character_repository.dart';
 import '../../../core/application/image_utils.dart';
 import '../../../core/presentation/widgets/character_icon.dart';
 
-class HistoryPage extends ConsumerStatefulWidget {
-  const HistoryPage({super.key});
-
-  @override
-  ConsumerState<HistoryPage> createState() => _HistoryPageState();
-}
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 enum HistoryFilter { mutter, chat, summary }
 
-class _HistoryPageState extends ConsumerState<HistoryPage> {
-  DateTime _focusedDay = DateTime.now();
-  DateTime? _selectedDay;
-  CalendarFormat _calendarFormat = CalendarFormat.month;
-
-  // 表示フィルターの状態（初期値は全て表示するためにセット扱いにするか、単一選択にするか検討）
-  // ユーザーの要望に合わせて「記録・対話・まとめ」の3つを想定
-  HistoryFilter _currentFilter = HistoryFilter.mutter;
-  double _scrollDistance = 0; // スクロール距離を蓄積する変数を追加
+class HistoryPage extends HookConsumerWidget {
+  const HistoryPage({super.key});
 
   @override
-  void initState() {
-    super.initState();
-    _selectedDay = _focusedDay;
-  }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final focusedDay = useState(DateTime.now());
+    final selectedDayState = useState<DateTime?>(focusedDay.value);
+    final calendarFormat = useState(CalendarFormat.month);
 
-  @override
-  Widget build(BuildContext context) {
+    // 表示フィルターの状態（初期値は全て表示するためにセット扱いにするか、単一選択にするか検討）
+    // ユーザーの要望に合わせて「記録・対話・まとめ」の3つを想定
+    final currentFilter = useState(HistoryFilter.mutter);
+    final scrollDistance = useState(0.0); // スクロール距離を蓄積する変数を追加
+
     final mutterRepository = ref.watch(mutterRepositoryProvider);
     final chatRepository = ref.watch(chatRepositoryProvider);
     final summaryRepository = ref.watch(summaryRepositoryProvider);
 
-    final selectedDay = _selectedDay ?? _focusedDay;
+    final selectedDay = selectedDayState.value ?? focusedDay.value;
 
     // データのフィルタリング基本ロジック
     final dayMutters = mutterRepository
@@ -65,7 +57,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     DailySummary? displaySummary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    switch (_currentFilter) {
+    switch (currentFilter.value) {
       case HistoryFilter.mutter:
         timelineItems = dayMutters;
         break;
@@ -111,8 +103,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               locale: 'ja_JP',
               firstDay: DateTime.utc(2024, 1, 1),
               lastDay: DateTime.utc(2030, 12, 31),
-              focusedDay: _focusedDay,
-              calendarFormat: _calendarFormat,
+              focusedDay: focusedDay.value,
+              calendarFormat: calendarFormat.value,
               rowHeight: 40, // 行の高さを抑える
               daysOfWeekHeight: 24, // 曜日の高さを確保して見切れを防ぐ
               availableGestures: AvailableGestures.horizontalSwipe,
@@ -150,22 +142,20 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   color: Colors.redAccent,
                 ),
               ),
-              selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-              onDaySelected: (selectedDay, focusedDay) {
-                setState(() {
-                  _selectedDay = selectedDay;
-                  _focusedDay = focusedDay;
-                });
+              selectedDayPredicate: (day) => isSameDay(selectedDayState.value, day),
+              onDaySelected: (newSelectedDay, newFocusedDay) {
+                selectedDayState.value = newSelectedDay;
+                focusedDay.value = newFocusedDay;
               },
               onFormatChanged: (format) {
-                if (_calendarFormat != format) {
-                  setState(() => _calendarFormat = format);
+                if (calendarFormat.value != format) {
+                  calendarFormat.value = format;
                 }
               },
-              onPageChanged: (focusedDay) {
-                _focusedDay = focusedDay;
+              onPageChanged: (newFocusedDay) {
+                focusedDay.value = newFocusedDay;
               },
-              onHeaderTapped: (focusedDay) => _showDatePicker(context),
+              onHeaderTapped: (day) => _showDatePicker(context, focusedDay, selectedDayState),
               calendarStyle: CalendarStyle(
                 defaultTextStyle: TextStyle(
                   fontSize: 13,
@@ -204,18 +194,22 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
               children: [
-                _buildFilterButton('記録', HistoryFilter.mutter, Icons.edit_note),
+                _buildFilterButton(context, '記録', HistoryFilter.mutter, Icons.edit_note, currentFilter),
                 const SizedBox(width: 8),
                 _buildFilterButton(
+                  context,
                   '対話',
                   HistoryFilter.chat,
                   Icons.chat_bubble_outline,
+                  currentFilter,
                 ),
                 const SizedBox(width: 8),
                 _buildFilterButton(
+                  context,
                   '日記',
                   HistoryFilter.summary,
                   Icons.auto_awesome,
+                  currentFilter,
                 ),
               ],
             ),
@@ -234,27 +228,27 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   // primaryDelta < 0 が「指を上に動かす（＝リストを上げる＝カレンダーを閉じる）」動作
 
                   // スクロール方向が変わったら蓄積距離をリセット
-                  if (delta < 0 && _scrollDistance > 0) _scrollDistance = 0;
-                  if (delta > 0 && _scrollDistance < 0) _scrollDistance = 0;
+                  if (delta < 0 && scrollDistance.value > 0) scrollDistance.value = 0;
+                  if (delta > 0 && scrollDistance.value < 0) scrollDistance.value = 0;
 
-                  _scrollDistance += delta;
+                  scrollDistance.value += delta;
 
                   // 30ピクセル以上スクロールしたらカレンダーを切り替える
-                  if (_scrollDistance < -30) {
+                  if (scrollDistance.value < -30) {
                     // 上へスワイプ（閉じる）
-                    if (_calendarFormat != CalendarFormat.week) {
-                      setState(() => _calendarFormat = CalendarFormat.week);
+                    if (calendarFormat.value != CalendarFormat.week) {
+                      calendarFormat.value = CalendarFormat.week;
                     }
-                    _scrollDistance = 0;
-                  } else if (_scrollDistance > 30) {
+                    scrollDistance.value = 0;
+                  } else if (scrollDistance.value > 30) {
                     // 下へスワイプ（開く）
-                    if (_calendarFormat != CalendarFormat.month) {
-                      setState(() => _calendarFormat = CalendarFormat.month);
+                    if (calendarFormat.value != CalendarFormat.month) {
+                      calendarFormat.value = CalendarFormat.month;
                     }
-                    _scrollDistance = 0;
+                    scrollDistance.value = 0;
                   }
                 } else if (notification is ScrollEndNotification) {
-                  _scrollDistance = 0;
+                  scrollDistance.value = 0;
                 }
                 return false;
               },
@@ -309,7 +303,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
   }
 
-  void _showDatePicker(BuildContext context) {
+  void _showDatePicker(BuildContext context, ValueNotifier<DateTime> focusedDay, ValueNotifier<DateTime?> selectedDayState) {
     // 年月を選択するためのiOS風ピッカーを表示
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showCupertinoModalPopup(
@@ -363,12 +357,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 ),
                 child: CupertinoDatePicker(
                   mode: CupertinoDatePickerMode.date,
-                  initialDateTime: _focusedDay,
+                  initialDateTime: focusedDay.value,
                   onDateTimeChanged: (DateTime newDate) {
-                    setState(() {
-                      _focusedDay = newDate;
-                      _selectedDay = newDate;
-                    });
+                    focusedDay.value = newDate;
+                    selectedDayState.value = newDate;
                   },
                 ),
               ),
@@ -379,12 +371,18 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
   }
 
-  Widget _buildFilterButton(String label, HistoryFilter filter, IconData icon) {
+  Widget _buildFilterButton(
+    BuildContext context,
+    String label,
+    HistoryFilter filter,
+    IconData icon,
+    ValueNotifier<HistoryFilter> currentFilter,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isSelected = _currentFilter == filter;
+    final isSelected = currentFilter.value == filter;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _currentFilter = filter),
+        onTap: () => currentFilter.value = filter,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 8),

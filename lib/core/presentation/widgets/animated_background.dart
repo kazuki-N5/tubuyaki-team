@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-class AnimatedBackground extends StatefulWidget {
+class AnimatedBackground extends HookConsumerWidget {
   final Widget child;
   const AnimatedBackground({super.key, required this.child});
 
   @override
-  State<AnimatedBackground> createState() => _AnimatedBackgroundState();
-}
-
-class _AnimatedBackgroundState extends State<AnimatedBackground> {
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       color: isDark ? const Color(0xFF121212) : Colors.white,
-      child: widget.child,
+      child: child,
     );
   }
 }

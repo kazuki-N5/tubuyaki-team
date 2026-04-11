@@ -1,7 +1,7 @@
-//import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tubuyaki/core/ai/ai_service.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
@@ -11,31 +11,14 @@ import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
 
-class SettingsPage extends ConsumerStatefulWidget {
+class SettingsPage extends HookConsumerWidget {
   const SettingsPage({super.key});
 
   @override
-  ConsumerState<SettingsPage> createState() => _SettingsPageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pageController = usePageController(viewportFraction: 0.8);
+    final currentPage = useState(0);
 
-class _SettingsPageState extends ConsumerState<SettingsPage> {
-  late PageController _pageController;
-  int _currentPage = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(viewportFraction: 0.8);
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
     final allChars = ref.watch(characterListProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
     final themeMode = ref.watch(themeModeProvider);
@@ -283,19 +266,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             SizedBox(
               height: 480,
               child: PageView.builder(
-                controller: _pageController,
+                controller: pageController,
                 itemCount: allChars.length,
-                onPageChanged: (index) => setState(() => _currentPage = index),
+                onPageChanged: (index) => currentPage.value = index,
                 itemBuilder: (context, index) {
                   final char = allChars[index];
                   final isSelected = activeChar.id == char.id;
 
                   return AnimatedBuilder(
-                    animation: _pageController,
+                    animation: pageController,
                     builder: (context, child) {
                       double value = 1.0;
-                      if (_pageController.position.hasContentDimensions) {
-                        value = (_pageController.page! - index).abs();
+                      if (pageController.position.hasContentDimensions) {
+                        value = (pageController.page! - index).abs();
                         value = (1 - (value * 0.15)).clamp(0.0, 1.0);
                       }
                       return Center(
@@ -355,39 +338,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                       child: Row(
                                         children: [
                                           if (char.type == 'custom') ...[
-                                            // 編集ボタン
-                                            // ignore: dead_code
-                                            if (false)
-                                              // ignore: dead_code
-                                              GestureDetector(
-                                                onTap: () {
-                                                  Navigator.of(context).push(
-                                                    MaterialPageRoute(
-                                                      builder: (context) =>
-                                                          CharacterFormPage(
-                                                            character: char,
-                                                          ),
-                                                    ),
-                                                  );
-                                                },
-                                                child: Container(
-                                                  padding: const EdgeInsets.all(
-                                                    8,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.black
-                                                        .withOpacity(0.4),
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                  child: const Icon(
-                                                    Icons.edit,
-                                                    color: Colors.white,
-                                                    size: 20,
-                                                  ),
-                                                ),
-                                              ),
-                                            // ignore: dead_code
-                                            if (false) const SizedBox(width: 8),
                                             // 削除ボタン
                                             GestureDetector(
                                               onTap: () {
@@ -482,12 +432,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 child: Column(
                   children: [
                     if (allChars.isNotEmpty &&
-                        _currentPage < allChars.length &&
-                        activeChar.id != allChars[_currentPage].id)
+                        currentPage.value < allChars.length &&
+                        activeChar.id != allChars[currentPage.value].id)
                       ElevatedButton(
                         onPressed: () => ref
                             .read(characterRepositoryProvider.notifier)
-                            .switchCharacter(allChars[_currentPage]),
+                            .switchCharacter(allChars[currentPage.value]),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: isDark ? Colors.white : Colors.black,
                           foregroundColor: isDark ? Colors.black : Colors.white,
@@ -566,6 +516,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               context,
               children: [
                 _buildSettingsTile(
+                  context,
                   icon: Icons.brightness_6,
                   title: 'テーマ設定',
                   trailing: Theme(
@@ -606,6 +557,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 const Divider(height: 1),
                 _buildSettingsTile(
+                  context,
                   icon: Icons.auto_awesome,
                   title: 'AIモデル',
                   trailing: Text(
@@ -619,6 +571,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 const Divider(height: 1),
                 _buildSettingsTile(
+                  context,
                   icon: Icons.notifications_active,
                   title: 'ふり返り通知',
                   trailing: Switch(
@@ -632,6 +585,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 if (notifSettings.isEnabled) ...[
                   const Divider(height: 1),
                   _buildSettingsTile(
+                    context,
                     icon: Icons.access_time,
                     title: '日記作成時刻',
                     trailing: Text(
@@ -657,12 +611,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               context,
               children: [
                 _buildSettingsTile(
+                  context,
                   icon: Icons.message_outlined,
                   title: 'ご意見・不具合報告',
                   onTap: () {},
                 ),
                 const Divider(height: 1),
                 _buildSettingsTile(
+                  context,
                   icon: Icons.info_outline,
                   title: 'アプリのバージョン',
                   trailing: const Text(
@@ -770,7 +726,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  Widget _buildSettingsTile({
+  Widget _buildSettingsTile(
+    BuildContext context, {
     required IconData icon,
     required String title,
     Widget? trailing,
@@ -805,25 +762,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         }).toList(),
         cancelButton: CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(context),
-          isDestructiveAction: true,
           child: const Text('キャンセル'),
         ),
       ),
     );
   }
 
-  void _showTimePicker(
-    BuildContext context,
-    WidgetRef ref,
-    TimeOfDay initialTime,
-  ) {
+  void _showTimePicker(BuildContext context, WidgetRef ref, TimeOfDay initialTime) {
     showCupertinoModalPopup(
       context: context,
       builder: (context) => Container(
         height: 300,
-        color: CupertinoColors.systemBackground.resolveFrom(context),
-        child: Column(
-          children: [
             SizedBox(
               height: 200,
               child: CupertinoDatePicker(

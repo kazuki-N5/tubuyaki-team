@@ -5,49 +5,58 @@ import 'package:tubuyaki/core/ai/summary_ai_service.dart';
 import '../data/summary_repository.dart';
 import '../domain/daily_summary.dart';
 
-class SummaryPage extends ConsumerStatefulWidget {
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+class SummaryPage extends HookConsumerWidget {
   const SummaryPage({super.key});
 
   @override
-  ConsumerState<SummaryPage> createState() => _SummaryPageState();
-}
-
-class _SummaryPageState extends ConsumerState<SummaryPage> {
-  TextEditingController? _contentController;
-  double _positiveScore = 50.0;
-  bool _isEditing = false;
-  DailySummary? _lastSummary;
-
-  @override
-  void dispose() {
-    _contentController?.dispose();
-    super.dispose();
-  }
-
-  void _initializeEditing(DailySummary summary) {
-    if (_lastSummary?.date != summary.date || _contentController == null) {
-      _contentController = TextEditingController(text: summary.content);
-      _positiveScore = summary.emotionScores['positive'] ?? 50.0;
-      _lastSummary = summary;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final summaries = ref.watch(summaryRepositoryProvider);
     final today = DateTime.now();
     final todayStr = DateFormat('yyyy-MM-dd').format(today);
-    
+
     final summary = summaries.cast<DailySummary?>().firstWhere(
       (s) => s != null && DateFormat('yyyy-MM-dd').format(s.date) == todayStr,
       orElse: () => null,
     );
-    
+
+    final contentController = useTextEditingController(text: summary?.content ?? '');
+    final positiveScore = useState(50.0);
+    final isEditing = useState(false);
+    final lastSummary = useState<DailySummary?>(null);
+
+    // summaryが変わった時にコントローラーとスコアを同期
+    useEffect(() {
+      if (summary != null && lastSummary.value?.date != summary.date) {
+        contentController.text = summary.content;
+        positiveScore.value = summary.emotionScores['positive'] ?? 50.0;
+        lastSummary.value = summary;
+      }
+      return null;
+    }, [summary?.date]);
+
     final isLoading = ref.watch(summaryServiceProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (summary != null) {
-      _initializeEditing(summary);
+    void saveEdits() {
+      if (lastSummary.value == null) return;
+
+      final updatedSummary = lastSummary.value!.copyWith(
+        content: contentController.text,
+        emotionScores: {
+          'positive': positiveScore.value,
+          'negative': (100.0 - positiveScore.value).clamp(0.0, 100.0),
+        },
+      );
+
+      ref.read(summaryRepositoryProvider.notifier).saveSummary(updatedSummary);
+      isEditing.value = false;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('日記を保存しました')),
+      );
     }
 
     return Scaffold(
@@ -58,14 +67,14 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         actions: [
-          if (summary != null && !_isEditing)
+          if (summary != null && !isEditing.value)
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () => setState(() => _isEditing = true),
+              onPressed: () => isEditing.value = true,
             ),
-          if (_isEditing)
+          if (isEditing.value)
             TextButton(
-              onPressed: _saveEdits,
+              onPressed: saveEdits,
               child: const Text('保存', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
         ],
@@ -85,7 +94,7 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                   _buildSummaryContent(context, summary, isDark),
+                   _buildSummaryContent(context, summary, isDark, isEditing.value, contentController, positiveScore),
                   if (isLoading)
                     const Center(
                       child: Padding(
@@ -96,25 +105,6 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
                 ],
               ),
             ),
-    );
-  }
-
-  void _saveEdits() {
-    if (_lastSummary == null || _contentController == null) return;
-    
-    final updatedSummary = _lastSummary!.copyWith(
-      content: _contentController!.text,
-      emotionScores: {
-        'positive': _positiveScore,
-        'negative': (100.0 - _positiveScore).clamp(0.0, 100.0),
-      },
-    );
-    
-    ref.read(summaryRepositoryProvider.notifier).saveSummary(updatedSummary);
-    setState(() => _isEditing = false);
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('日記を保存しました')),
     );
   }
 
@@ -145,11 +135,9 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
               try {
                 await ref.read(summaryServiceProvider.notifier).generateSummary();
               } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(e.toString())),
-                  );
-                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(e.toString())),
+                );
               }
             } : null,
             icon: const Icon(Icons.auto_awesome),
@@ -171,6 +159,9 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
     BuildContext context, 
     DailySummary summary, 
     bool isDark,
+    bool isEditing,
+    TextEditingController contentController,
+    ValueNotifier<double> positiveScore,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -201,9 +192,9 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_isEditing)
+              if (isEditing)
                 TextField(
-                  controller: _contentController,
+                  controller: contentController,
                   maxLines: null,
                   style: TextStyle(
                     fontSize: 15, 
@@ -228,7 +219,7 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
               Divider(height: 30, color: isDark ? Colors.white10 : Colors.black12),
               
               // 感情グラフ
-              Text(_isEditing ? '感情のスコアを調整' : '今日のあなたの感情', 
+              Text(isEditing ? '感情のスコアを調整' : '今日のあなたの感情', 
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13, 
@@ -237,8 +228,8 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
                 )),
               const SizedBox(height: 16),
               
-              if (_isEditing)
-                _buildEmotionEditor(isDark)
+              if (isEditing)
+                _buildEmotionEditor(isDark, positiveScore)
               else
                 _buildEmotionChart(summary.emotionScores, isDark),
             ],
@@ -248,8 +239,8 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
     );
   }
 
-  Widget _buildEmotionEditor(bool isDark) {
-    final positiveLabel = _positiveScore.round();
+  Widget _buildEmotionEditor(bool isDark, ValueNotifier<double> positiveScore) {
+    final positiveLabel = positiveScore.value.round();
     final negativeLabel = 100 - positiveLabel;
     
     return Column(
@@ -264,12 +255,12 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
           ],
         ),
         Slider(
-          value: _positiveScore,
+          value: positiveScore.value,
           min: 0,
           max: 100,
           divisions: 100,
           activeColor: isDark ? Colors.tealAccent.shade400 : Colors.tealAccent.shade700,
-          onChanged: (val) => setState(() => _positiveScore = val),
+          onChanged: (val) => positiveScore.value = val,
         ),
         const SizedBox(height: 8),
         Row(

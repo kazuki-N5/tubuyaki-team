@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,293 +14,260 @@ import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/core/ai/image_ai_service.dart';
 
-class CharacterFormPage extends ConsumerStatefulWidget {
+class CharacterFormPage extends HookConsumerWidget {
   final Character? character;
   const CharacterFormPage({super.key, this.character});
 
   @override
-  ConsumerState<CharacterFormPage> createState() => _CharacterFormPageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Controllers for the main form
+    final nameController = useTextEditingController();
+    final freeDescriptionController = useTextEditingController();
 
-class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
-  // Controllers for the main form
-  final _nameController = TextEditingController();
-  final _freeDescriptionController = TextEditingController();
+    // Controllers for image generation
+    final promptController = useTextEditingController();
+    final additionalController = useTextEditingController();
 
-  // Controllers for image generation
-  final _promptController = TextEditingController();
-  final _additionalController = TextEditingController();
+    final selectedRelationship = useState('友達');
+    final selectedTone = useState('丁寧・敬語');
+    final selectedPersonalityTags = useState<List<String>>([]);
 
-  String _selectedRelationship = '友達';
-  String _selectedTone = '丁寧・敬語';
-  final List<String> _selectedPersonalityTags = [];
+    final finalImagePath = useState<String?>(null); // cropped icon path
+    final sourceOriginalPath = useState<String?>(null); // original image path
+    final finalImageAssetPath = useState<String?>(null); // asset path (for generation simulation)
+    final tempPreviewPath = useState<String?>(null);
+    final selectedSourceImage = useState<String?>(null);
+    final isLocalFile = useState(false); // Whether _finalImagePath is local or asset
 
-  String? _finalImagePath; // cropped icon path
-  String? _sourceOriginalPath; // original image path
-  String? _finalImageAssetPath; // asset path (for generation simulation)
-  String? _tempPreviewPath;
-  String? _selectedSourceImage;
-  bool _isLocalFile = false; // Whether _finalImagePath is local or asset
+    final selectedReferenceFeatures = useState<List<String>>([]);
+    final activeTabIndex = useState(0);
+    final isPopupVisible = useState(false);
+    final isGenerating = useState(false);
+    final generationMessage = useState('画像を生成しています...');
+    final hasGeneratedTemp = useState(false);
 
-  final List<String> _selectedReferenceFeatures = [];
-  int _activeTabIndex = 0;
-  bool _isPopupVisible = false;
-  bool _isGenerating = false;
-  String _generationMessage = '画像を生成しています...';
-  bool _hasGeneratedTemp = false;
+    useEffect(() {
+      if (character != null) {
+        final char = character!;
+        nameController.text = char.name;
+        selectedRelationship.value = char.relationship ?? '友達';
+        selectedTone.value = char.tone;
+        freeDescriptionController.text = char.personality;
+        selectedPersonalityTags.value = List.from(char.tags ?? []);
+        finalImagePath.value = char.iconPath;
+        sourceOriginalPath.value = char.imageAssetPath;
+        isLocalFile.value =
+            char.imageAssetPath != null &&
+            !char.imageAssetPath!.startsWith('assets/');
+      }
+      return null;
+    }, []);
 
-  @override
-  void initState() {
-    super.initState();
-    if (widget.character != null) {
-      final char = widget.character!;
-      _nameController.text = char.name;
-      _selectedRelationship = char.relationship ?? '友達';
-      _selectedTone = char.tone;
-      _freeDescriptionController.text = char.personality;
-      _selectedPersonalityTags.addAll(char.tags ?? []);
-      _finalImagePath = char.iconPath;
-      _sourceOriginalPath = char.imageAssetPath;
-      _isLocalFile =
-          char.imageAssetPath != null &&
-          !char.imageAssetPath!.startsWith('assets/');
-    }
-  }
+    const relationships = [
+      '友達',
+      '先輩',
+      '幼馴染',
+      '専属秘書',
+      '妹/弟',
+      '恋人',
+      '師匠',
+    ];
+    const tones = [
+      '丁寧・敬語',
+      'フレンドリー・タメ口',
+      'お姉さん/お兄さん風',
+      'クール・論理的',
+      '甘えん坊',
+      'ガサツ',
+    ];
+    const personalityTags = [
+      '優しい',
+      'ツンデレ',
+      '真面目',
+      'お調子者',
+      'ミステリアス',
+      '情熱的',
+      '冷静',
+      '天然',
+    ];
 
-  final List<String> _relationships = [
-    '友達',
-    '先輩',
-    '幼馴染',
-    '専属秘書',
-    '妹/弟',
-    '恋人',
-    '師匠',
-  ];
-  final List<String> _tones = [
-    '丁寧・敬語',
-    'フレンドリー・タメ口',
-    'お姉さん/お兄さん風',
-    'クール・論理的',
-    '甘えん坊',
-    'ガサツ',
-  ];
-  final List<String> _personalityTags = [
-    '優しい',
-    'ツンデレ',
-    '真面目',
-    'お調子者',
-    'ミステリアス',
-    '情熱的',
-    '冷静',
-    '天然',
-  ];
-
-  void _onToggleTag(String tag) {
-    setState(() {
-      if (_selectedPersonalityTags.contains(tag)) {
-        _selectedPersonalityTags.remove(tag);
+    void onToggleTag(String tag) {
+      if (selectedPersonalityTags.value.contains(tag)) {
+        selectedPersonalityTags.value =
+            selectedPersonalityTags.value.where((t) => t != tag).toList();
       } else {
-        _selectedPersonalityTags.add(tag);
+        selectedPersonalityTags.value = [...selectedPersonalityTags.value, tag];
       }
-    });
-  }
-
-  void _onGeneratePressed() {
-    setState(() {
-      _isPopupVisible = true;
-      _hasGeneratedTemp = false;
-      _tempPreviewPath = null;
-    });
-  }
-
-  void _onStartGeneration() async {
-    if (_promptController.text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('見た目の説明を入力してください')));
-      return;
     }
 
-    setState(() {
-      _isGenerating = true;
-      _generationMessage = '画像を生成しています...';
-    });
+    void onGeneratePressed() {
+      isPopupVisible.value = true;
+      hasGeneratedTemp.value = false;
+      tempPreviewPath.value = null;
+    }
 
-    try {
-      String? sourceImageB64;
-
-      if (_selectedSourceImage != null) {
-        final bytes = await File(_selectedSourceImage!).readAsBytes();
-        sourceImageB64 = base64Encode(bytes);
+    void onStartGeneration() async {
+      if (promptController.text.isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('見た目の説明を入力してください')));
+        return;
       }
 
-      String? analysisResult;
+      isGenerating.value = true;
+      generationMessage.value = '画像を生成しています...';
 
-      if (_activeTabIndex == 0) {
-        // 画像生成タブ: 分析(Gemini) -> 生成(Grok)
-        setState(() => _generationMessage = '写真分析中...');
+      try {
+        String? sourceImageB64;
 
-        if (sourceImageB64 != null) {
-          analysisResult = await ref.read(imageAiServiceProvider.notifier).analyzeImage(
-                base64Image: sourceImageB64,
-                referenceFeatures: _selectedReferenceFeatures,
-              );
+        if (selectedSourceImage.value != null) {
+          final bytes = await File(selectedSourceImage.value!).readAsBytes();
+          sourceImageB64 = base64Encode(bytes);
         }
 
-        // 分析完了通知 (必要であれば残しますが、生成に進むため return は削除)
-        if (analysisResult != null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('分析完了: 生成を開始します')),
-          );
+        String? analysisResult;
+
+        if (activeTabIndex.value == 0) {
+          // 画像生成タブ: 分析(Gemini) -> 生成(Grok)
+          generationMessage.value = '写真分析中...';
+
+          if (sourceImageB64 != null) {
+            analysisResult =
+                await ref.read(imageAiServiceProvider.notifier).analyzeImage(
+                      base64Image: sourceImageB64,
+                      referenceFeatures: selectedReferenceFeatures.value,
+                    );
+          }
+
+          if (analysisResult != null && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('分析完了: 生成を開始します')),
+            );
+          }
+        } else {
+          // 画像編集タブ: 直接Grok
+          generationMessage.value = '画像を生成しています...';
         }
-      } else {
-        // 画像編集タブ: 直接Grok
-        setState(() => _generationMessage = '画像を生成しています...');
-      }
 
-      final b64 = await ref.read(imageAiServiceProvider.notifier).generateImage(
-            analysisResult: analysisResult,
-            userPrompt: _promptController.text,
-            additionalInstructions: _additionalController.text,
-            aspectRatio: '9:19.5',
-            imageUrl: _activeTabIndex == 1 ? sourceImageB64 : null,
-          );
+        final b64 = await ref.read(imageAiServiceProvider.notifier).generateImage(
+              analysisResult: analysisResult,
+              userPrompt: promptController.text,
+              additionalInstructions: additionalController.text,
+              aspectRatio: '9:19.5',
+              imageUrl: activeTabIndex.value == 1 ? sourceImageB64 : null,
+            );
 
-      if (b64 != null && mounted) {
-        final bytes = base64Decode(b64);
-        final appDocDir = await getApplicationDocumentsDirectory();
-        final fileName =
-            'generated_${DateTime.now().millisecondsSinceEpoch}.png';
-        final filePath = p.join(appDocDir.path, fileName);
-        await File(filePath).writeAsBytes(bytes);
+        if (b64 != null && context.mounted) {
+          final bytes = base64Decode(b64);
+          final appDocDir = await getApplicationDocumentsDirectory();
+          final fileName =
+              'generated_${DateTime.now().millisecondsSinceEpoch}.png';
+          final filePath = p.join(appDocDir.path, fileName);
+          await File(filePath).writeAsBytes(bytes);
 
-        setState(() {
-          _isGenerating = false;
-          _hasGeneratedTemp = true;
-          _tempPreviewPath = filePath;
-        });
-      } else if (mounted) {
-        setState(() {
-          _isGenerating = false;
-        });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('画像の生成に失敗しました')));
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isGenerating = false;
-        });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('エラーが発生しました: $e')));
+          isGenerating.value = false;
+          hasGeneratedTemp.value = true;
+          tempPreviewPath.value = filePath;
+        } else if (context.mounted) {
+          isGenerating.value = false;
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('画像の生成に失敗しました')));
+        }
+      } catch (e) {
+        if (context.mounted) {
+          isGenerating.value = false;
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('エラーが発生しました: $e')));
+        }
       }
     }
-  }
 
-  void _onDeleteImage() {
-    TubuyakiDialog.show(
-      context: context,
-      title: '画像を削除',
-      message: 'この画像を削除してもよろしいですか？',
-      confirmLabel: '削除する',
-      cancelLabel: 'キャンセル',
-      confirmColor: Colors.redAccent,
-      icon: Icons.image_not_supported_rounded,
-      onConfirm: () {
-        setState(() {
-          _finalImagePath = null;
-          _finalImageAssetPath = null;
-          _isLocalFile = false;
-        });
-        Navigator.pop(context, true);
-      },
-    );
-  }
+    void onDeleteImage() {
+      TubuyakiDialog.show(
+        context: context,
+        title: '画像を削除',
+        message: 'この画像を削除してもよろしいですか？',
+        confirmLabel: '削除する',
+        cancelLabel: 'キャンセル',
+        confirmColor: Colors.redAccent,
+        icon: Icons.image_not_supported_rounded,
+        onConfirm: () {
+          finalImagePath.value = null;
+          finalImageAssetPath.value = null;
+          isLocalFile.value = false;
+          Navigator.pop(context, true);
+        },
+      );
+    }
 
-  Future<void> _onUploadPressed() async {
-    final picker = ImagePicker();
-    final image = await picker.pickImage(source: ImageSource.gallery);
-    if (image == null) return;
+    Future<void> onUploadPressed() async {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(source: ImageSource.gallery);
+      if (image == null) return;
 
-    // 1. 元画像をアプリ領域にコピーしておく
-    final appDocDir = await getApplicationDocumentsDirectory();
-    final originalFileName =
-        'original_${DateTime.now().millisecondsSinceEpoch}${p.extension(image.path)}';
-    final originalLocalPath = p.join(appDocDir.path, originalFileName);
-    await File(image.path).copy(originalLocalPath);
+      final appDocDir = await getApplicationDocumentsDirectory();
+      final originalFileName =
+          'original_${DateTime.now().millisecondsSinceEpoch}${p.extension(image.path)}';
+      final originalLocalPath = p.join(appDocDir.path, originalFileName);
+      await File(image.path).copy(originalLocalPath);
 
-    // 2. 切り抜き処理
-    final croppedFile = await ImageCropper().cropImage(
-      sourcePath: image.path,
-      aspectRatio: const CropAspectRatio(ratioX: 9, ratioY: 19.5),
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'クロップ',
-          toolbarColor: Colors.black,
-          toolbarWidgetColor: Colors.white,
-          initAspectRatio: CropAspectRatioPreset.original,
-          lockAspectRatio: true,
-        ),
-        IOSUiSettings(title: 'クロップ', aspectRatioLockEnabled: true),
-      ],
-    );
+      final croppedFile = await ImageCropper().cropImage(
+        sourcePath: image.path,
+        aspectRatio: const CropAspectRatio(ratioX: 9, ratioY: 19.5),
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: 'クロップ',
+            toolbarColor: Colors.black,
+            toolbarWidgetColor: Colors.white,
+            initAspectRatio: CropAspectRatioPreset.original,
+            lockAspectRatio: true,
+          ),
+          IOSUiSettings(title: 'クロップ', aspectRatioLockEnabled: true),
+        ],
+      );
 
-    if (croppedFile == null) return;
+      if (croppedFile == null) return;
 
-    // 3. 切り抜き後画像を保存
-    final iconFileName =
-        'custom_icon_${DateTime.now().millisecondsSinceEpoch}${p.extension(croppedFile.path)}';
-    final iconLocalPath = p.join(appDocDir.path, iconFileName);
-    await File(croppedFile.path).copy(iconLocalPath);
+      final iconFileName =
+          'custom_icon_${DateTime.now().millisecondsSinceEpoch}${p.extension(croppedFile.path)}';
+      final iconLocalPath = p.join(appDocDir.path, iconFileName);
+      await File(croppedFile.path).copy(iconLocalPath);
 
-    setState(() {
-      _sourceOriginalPath = originalLocalPath;
-      _finalImagePath = iconLocalPath;
-      _isLocalFile = true;
-    });
-  }
+      sourceOriginalPath.value = originalLocalPath;
+      finalImagePath.value = iconLocalPath;
+      isLocalFile.value = true;
+    }
 
-  void _onRegisterCharacter() async {
-    final char = Character(
-      id:
-          widget.character?.id ??
-          'custom_${DateTime.now().millisecondsSinceEpoch}',
-      name: _nameController.text.isEmpty ? 'カスタムパートナー' : _nameController.text,
-      tone: _selectedTone,
-      personality: _freeDescriptionController.text,
-      type: 'custom',
-      imageAssetPath: _sourceOriginalPath ?? _finalImageAssetPath,
-      iconPath: _finalImagePath,
-      relationship: _selectedRelationship,
-      tags: _selectedPersonalityTags,
-    );
+    void onRegisterCharacter() async {
+      final char = Character(
+        id: character?.id ?? 'custom_${DateTime.now().millisecondsSinceEpoch}',
+        name: nameController.text.isEmpty ? 'カスタムパートナー' : nameController.text,
+        tone: selectedTone.value,
+        personality: freeDescriptionController.text,
+        type: 'custom',
+        imageAssetPath: sourceOriginalPath.value ?? finalImageAssetPath.value,
+        iconPath: finalImagePath.value,
+        relationship: selectedRelationship.value,
+        tags: selectedPersonalityTags.value,
+      );
 
-    await ref.read(customCharactersNotifierProvider.notifier).save(char);
-    ref.read(characterRepositoryProvider.notifier).switchCharacter(char);
+      await ref.read(customCharactersNotifierProvider.notifier).save(char);
+      ref.read(characterRepositoryProvider.notifier).switchCharacter(char);
 
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
 
-  void _onUseThisImage() {
-    setState(() {
-      _finalImagePath = _tempPreviewPath;
-      _finalImageAssetPath = _tempPreviewPath;
-      _isLocalFile = true; // 生成された画像はローカルファイルとして扱う
-      _isPopupVisible = false;
-    });
-  }
+    void onUseThisImage() {
+      finalImagePath.value = tempPreviewPath.value;
+      finalImageAssetPath.value = tempPreviewPath.value;
+      isLocalFile.value = true;
+      isPopupVisible.value = false;
+    }
 
-  void _onRedo() {
-    setState(() {
-      _hasGeneratedTemp = false;
-      _tempPreviewPath = null;
-    });
-  }
+    void onRedo() {
+      hasGeneratedTemp.value = false;
+      tempPreviewPath.value = null;
+    }
 
-  @override
-  Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -309,20 +277,16 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
       body: AnimatedBackground(
         child: Stack(
           children: [
-            // Main content
             SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header Row with Close Button and Centered Title
                   Padding(
-                    padding: const EdgeInsets.only(
-                      bottom: 20,
-                    ), // Spacing between header and content
+                    padding: const EdgeInsets.only(bottom: 20),
                     child: SizedBox(
                       width: double.infinity,
-                      height: 44, // Slightly shorter for tighter look
+                      height: 44,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
@@ -342,8 +306,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                           Text(
                             'パートナーの詳細設定',
                             style: TextStyle(
-                              fontSize:
-                                  16, // User said "a bit bigger than section title (14)"
+                              fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: isDark ? Colors.white : Colors.black,
                             ),
@@ -352,33 +315,32 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                       ),
                     ),
                   ),
-
-                  _buildSectionTitle('現在のアイコン'),
-                  // Image & Buttons Row
+                  _buildSectionTitle(context, '現在のアイコン'),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Image Placeholder
                       Stack(
                         children: [
                           Container(
                             height: 240,
                             width: 160,
                             decoration: BoxDecoration(
-                              color: Colors.transparent, // 背景を透明に
+                              color: Colors.transparent,
                               borderRadius: BorderRadius.circular(16),
-                              image: _finalImagePath != null
-                                  ? (_isLocalFile
-                                        ? DecorationImage(
-                                            image: FileImage(
-                                              File(_finalImagePath!),
-                                            ),
-                                            fit: BoxFit.cover,
-                                          )
-                                        : DecorationImage(
-                                            image: AssetImage(_finalImagePath!),
-                                            fit: BoxFit.cover,
-                                          ))
+                              image: finalImagePath.value != null
+                                  ? (isLocalFile.value
+                                      ? DecorationImage(
+                                          image: FileImage(
+                                            File(finalImagePath.value!),
+                                          ),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : DecorationImage(
+                                          image: AssetImage(
+                                            finalImagePath.value!,
+                                          ),
+                                          fit: BoxFit.cover,
+                                        ))
                                   : null,
                               border: Border.all(
                                 color: isDark
@@ -387,7 +349,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                                 width: 1.5,
                               ),
                             ),
-                            child: _finalImagePath == null
+                            child: finalImagePath.value == null
                                 ? Center(
                                     child: Icon(
                                       Icons.face,
@@ -399,12 +361,12 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                                   )
                                 : null,
                           ),
-                          if (_finalImagePath != null)
+                          if (finalImagePath.value != null)
                             Positioned(
                               top: 8,
                               right: 8,
                               child: GestureDetector(
-                                onTap: _onDeleteImage,
+                                onTap: onDeleteImage,
                                 child: Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(
@@ -422,20 +384,21 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                         ],
                       ),
                       const SizedBox(width: 20),
-                      // Action Buttons
                       Expanded(
                         child: Column(
                           children: [
                             const SizedBox(height: 40),
                             _buildActionButton(
-                              onPressed: _onGeneratePressed,
+                              context,
+                              onPressed: onGeneratePressed,
                               icon: Icons.brush,
                               label: '画像を生成',
                               color: isDark ? Colors.white : Colors.black,
                             ),
                             const SizedBox(height: 16),
                             _buildActionButton(
-                              onPressed: _onUploadPressed,
+                              context,
+                              onPressed: onUploadPressed,
                               icon: Icons.upload,
                               label: 'アップロード',
                               color: isDark ? Colors.white60 : Colors.black45,
@@ -446,28 +409,28 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                     ],
                   ),
                   const SizedBox(height: 40),
-
-                  // Detail Form
-                  _buildSectionTitle('お名前'),
-                  _buildTextField(_nameController, 'パートナーの名前を入力'),
+                  _buildSectionTitle(context, 'お名前'),
+                  _buildTextField(context, nameController, 'パートナーの名前を入力'),
                   const SizedBox(height: 24),
-
-                  _buildSectionTitle('関係性'),
-                  _buildDropdown(_selectedRelationship, _relationships, (val) {
-                    setState(() => _selectedRelationship = val!);
-                  }),
+                  _buildSectionTitle(context, '関係性'),
+                  _buildDropdown(
+                    context,
+                    selectedRelationship.value,
+                    relationships,
+                    (val) => selectedRelationship.value = val!,
+                  ),
                   const SizedBox(height: 24),
-
-                  _buildSectionTitle('性格タグ'),
+                  _buildSectionTitle(context, '性格タグ'),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: _personalityTags.map((tag) {
-                      final isSelected = _selectedPersonalityTags.contains(tag);
+                    children: personalityTags.map((tag) {
+                      final isSelected =
+                          selectedPersonalityTags.value.contains(tag);
                       return ChoiceChip(
                         label: Text(tag),
                         selected: isSelected,
-                        onSelected: (_) => _onToggleTag(tag),
+                        onSelected: (_) => onToggleTag(tag),
                         selectedColor: isDark ? Colors.white24 : Colors.black12,
                         labelStyle: TextStyle(
                           color: isSelected
@@ -481,25 +444,26 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                     }).toList(),
                   ),
                   const SizedBox(height: 24),
-
-                  _buildSectionTitle('口調のプリセット'),
-                  _buildDropdown(_selectedTone, _tones, (val) {
-                    setState(() => _selectedTone = val!);
-                  }),
+                  _buildSectionTitle(context, '口調のプリセット'),
+                  _buildDropdown(
+                    context,
+                    selectedTone.value,
+                    tones,
+                    (val) => selectedTone.value = val!,
+                  ),
                   const SizedBox(height: 24),
-
-                  _buildSectionTitle('自由記述（こだわり）'),
+                  _buildSectionTitle(context, '自由記述（こだわり）'),
                   _buildTextField(
-                    _freeDescriptionController,
+                    context,
+                    freeDescriptionController,
                     '例: たまに語尾に「〜だぞ」とつける。',
                     maxLines: 2,
                   ),
                   const SizedBox(height: 32),
-
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _onRegisterCharacter,
+                      onPressed: onRegisterCharacter,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark ? Colors.white : Colors.black,
                         foregroundColor: isDark ? Colors.black : Colors.white,
@@ -517,20 +481,17 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                 ],
               ),
             ),
-
-            // Popup Overlay (ニュイっと下から出てくるやつ)
-            if (_isPopupVisible)
+            if (isPopupVisible.value)
               GestureDetector(
-                onTap: () => setState(() => _isPopupVisible = false),
+                onTap: () => isPopupVisible.value = false,
                 child: Container(color: Colors.black26),
               ),
-
             AnimatedPositioned(
               duration: const Duration(milliseconds: 200),
               curve: Curves.decelerate,
               left: 0,
               right: 0,
-              bottom: _isPopupVisible ? 0 : -size.height * 0.7,
+              bottom: isPopupVisible.value ? 0 : -size.height * 0.7,
               child: Container(
                 height: size.height * 0.7,
                 decoration: BoxDecoration(
@@ -548,7 +509,24 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                     ),
                   ),
                 ),
-                child: _buildPopupContent(size),
+                child: _buildPopupContent(
+                  context,
+                  size,
+                  isGenerating: isGenerating,
+                  generationMessage: generationMessage,
+                  hasGeneratedTemp: hasGeneratedTemp,
+                  tempPreviewPath: tempPreviewPath,
+                  activeTabIndex: activeTabIndex,
+                  isPopupVisible: isPopupVisible,
+                  promptController: promptController,
+                  additionalController: additionalController,
+                  selectedSourceImage: selectedSourceImage,
+                  selectedReferenceFeatures: selectedReferenceFeatures,
+                  onStartGeneration: onStartGeneration,
+                  onRedo: onRedo,
+                  onUseThisImage: onUseThisImage,
+                  ref: ref,
+                ),
               ),
             ),
           ],
@@ -557,10 +535,27 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     );
   }
 
-  Widget _buildPopupContent(Size size) {
+  Widget _buildPopupContent(
+    BuildContext context,
+    Size size, {
+    required ValueNotifier<bool> isGenerating,
+    required ValueNotifier<String> generationMessage,
+    required ValueNotifier<bool> hasGeneratedTemp,
+    required ValueNotifier<String?> tempPreviewPath,
+    required ValueNotifier<int> activeTabIndex,
+    required ValueNotifier<bool> isPopupVisible,
+    required TextEditingController promptController,
+    required TextEditingController additionalController,
+    required ValueNotifier<String?> selectedSourceImage,
+    required ValueNotifier<List<String>> selectedReferenceFeatures,
+    required VoidCallback onStartGeneration,
+    required VoidCallback onRedo,
+    required VoidCallback onUseThisImage,
+    required WidgetRef ref,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (_isGenerating) {
+    if (isGenerating.value) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -568,7 +563,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             const CircularProgressIndicator(color: Colors.grey),
             const SizedBox(height: 24),
             Text(
-              _generationMessage,
+              generationMessage.value,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -580,7 +575,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
       );
     }
 
-    if (_hasGeneratedTemp) {
+    if (hasGeneratedTemp.value) {
       return Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
@@ -597,9 +592,12 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: _tempPreviewPath!.startsWith('assets/')
-                    ? Image.asset(_tempPreviewPath!, fit: BoxFit.cover)
-                    : Image.file(File(_tempPreviewPath!), fit: BoxFit.cover),
+                child: tempPreviewPath.value!.startsWith('assets/')
+                    ? Image.asset(tempPreviewPath.value!, fit: BoxFit.cover)
+                    : Image.file(
+                        File(tempPreviewPath.value!),
+                        fit: BoxFit.cover,
+                      ),
               ),
             ),
             const SizedBox(height: 24),
@@ -607,7 +605,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: _onRedo,
+                    onPressed: onRedo,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       side: BorderSide(
@@ -620,7 +618,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: _onUseThisImage,
+                    onPressed: onUseThisImage,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: isDark ? Colors.white : Colors.black,
                       foregroundColor: isDark ? Colors.black : Colors.white,
@@ -639,7 +637,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
 
     return Column(
       children: [
-        // Header with Close Button
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 16, 0),
           child: Row(
@@ -648,13 +645,13 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
               Text(
                 'AIで理想の姿を生成',
                 style: TextStyle(
-                  fontSize: 18, // Reduced slightly to make room for tabs
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : Colors.black,
                 ),
               ),
               IconButton(
-                onPressed: () => setState(() => _isPopupVisible = false),
+                onPressed: () => isPopupVisible.value = false,
                 icon: Icon(
                   Icons.close,
                   color: isDark ? Colors.white70 : Colors.black54,
@@ -663,8 +660,6 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             ],
           ),
         ),
-
-        // Custom Tab Bar
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Container(
@@ -681,26 +676,50 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             ),
             child: Row(
               children: [
-                Expanded(child: _buildTabButton(0, '画像生成', isDark)),
-                Expanded(child: _buildTabButton(1, '画像編集', isDark)),
+                Expanded(
+                  child: _buildTabButton(0, '画像生成', isDark,
+                      activeTabIndex: activeTabIndex),
+                ),
+                Expanded(
+                  child: _buildTabButton(1, '画像編集', isDark,
+                      activeTabIndex: activeTabIndex),
+                ),
               ],
             ),
           ),
         ),
-
         Expanded(
-          child: _activeTabIndex == 0
-              ? _buildGenerateTabContent(isDark)
-              : _buildEditTabContent(isDark),
+          child: activeTabIndex.value == 0
+              ? _buildGenerateTabContent(
+                  context,
+                  isDark,
+                  promptController: promptController,
+                  additionalController: additionalController,
+                  selectedSourceImage: selectedSourceImage,
+                  selectedReferenceFeatures: selectedReferenceFeatures,
+                  onStartGeneration: onStartGeneration,
+                )
+              : _buildEditTabContent(
+                  context,
+                  isDark,
+                  promptController: promptController,
+                  selectedSourceImage: selectedSourceImage,
+                  onStartGeneration: onStartGeneration,
+                ),
         ),
       ],
     );
   }
 
-  Widget _buildTabButton(int index, String label, bool isDark) {
-    final isSelected = _activeTabIndex == index;
+  Widget _buildTabButton(
+    int index,
+    String label,
+    bool isDark, {
+    required ValueNotifier<int> activeTabIndex,
+  }) {
+    final isSelected = activeTabIndex.value == index;
     return GestureDetector(
-      onTap: () => setState(() => _activeTabIndex = index),
+      onTap: () => activeTabIndex.value = index,
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
@@ -727,30 +746,47 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     );
   }
 
-  Widget _buildEditTabContent(bool isDark) {
+  Widget _buildEditTabContent(
+    BuildContext context,
+    bool isDark, {
+    required TextEditingController promptController,
+    required ValueNotifier<String?> selectedSourceImage,
+    required VoidCallback onStartGeneration,
+  }) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionTitle('編集する写真'),
-          _buildSingleImagePicker(isDark),
+          _buildSectionTitle(context, '編集する写真'),
+          _buildSingleImagePicker(context, isDark,
+              selectedSourceImage: selectedSourceImage),
           const SizedBox(height: 24),
-          _buildSectionTitle('どんな見た目に編集する？'),
+          _buildSectionTitle(context, 'どんな見た目に編集する？'),
           _buildTextField(
-            _promptController,
+            context,
+            promptController,
             '例: 髪の色を青に変えて、笑顔にして...',
             maxLines: 2,
           ),
           const SizedBox(height: 32),
-          _buildStartGenerationButton(isDark),
+          _buildStartGenerationButton(context, isDark,
+              onStartGeneration: onStartGeneration),
           const SizedBox(height: 32),
         ],
       ),
     );
   }
 
-  Widget _buildGenerateTabContent(bool isDark) {
+  Widget _buildGenerateTabContent(
+    BuildContext context,
+    bool isDark, {
+    required TextEditingController promptController,
+    required TextEditingController additionalController,
+    required ValueNotifier<String?> selectedSourceImage,
+    required ValueNotifier<List<String>> selectedReferenceFeatures,
+    required VoidCallback onStartGeneration,
+  }) {
     final referenceOptions = [
       '全体',
       '顔',
@@ -770,33 +806,39 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionTitle('素材にする写真（任意）'),
-          _buildSingleImagePicker(isDark),
+          _buildSectionTitle(context, '素材にする写真（任意）'),
+          _buildSingleImagePicker(context, isDark,
+              selectedSourceImage: selectedSourceImage),
           const SizedBox(height: 24),
-          _buildSectionTitle('どんな見た目にする？'),
+          _buildSectionTitle(context, 'どんな見た目にする？'),
           _buildTextField(
-            _promptController,
+            context,
+            promptController,
             '例: 落ち着いた雰囲気の読書好きの少女...',
             maxLines: 2,
           ),
           const SizedBox(height: 24),
-          _buildSectionTitle('どの要素を参考にしますか？'),
+          _buildSectionTitle(context, 'どの要素を参考にしますか？'),
           Wrap(
             spacing: 8,
             runSpacing: 10,
             children: referenceOptions.map((opt) {
-              final isSelected = _selectedReferenceFeatures.contains(opt);
+              final isSelected = selectedReferenceFeatures.value.contains(opt);
               return FilterChip(
                 label: Text(opt),
                 selected: isSelected,
                 onSelected: (val) {
-                  setState(() {
-                    if (val) {
-                      _selectedReferenceFeatures.add(opt);
-                    } else {
-                      _selectedReferenceFeatures.remove(opt);
-                    }
-                  });
+                  if (val) {
+                    selectedReferenceFeatures.value = [
+                      ...selectedReferenceFeatures.value,
+                      opt
+                    ];
+                  } else {
+                    selectedReferenceFeatures.value = selectedReferenceFeatures
+                        .value
+                        .where((e) => e != opt)
+                        .toList();
+                  }
                 },
                 backgroundColor: Colors.transparent,
                 selectedColor: isDark
@@ -811,8 +853,8 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                     color: isSelected
                         ? (isDark ? Colors.white : Colors.black)
                         : (isDark
-                              ? Colors.white.withOpacity(0.15)
-                              : Colors.black.withOpacity(0.1)),
+                            ? Colors.white.withOpacity(0.15)
+                            : Colors.black.withOpacity(0.1)),
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
@@ -827,29 +869,33 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             }).toList(),
           ),
           const SizedBox(height: 28),
-          _buildSectionTitle('独自のこだわりがあれば入力'),
+          _buildSectionTitle(context, '独自のこだわりがあれば入力'),
           _buildTextField(
-            _additionalController,
+            context,
+            additionalController,
             '例: 目を少し大きく、微笑んでいる表情に...',
             maxLines: 2,
           ),
           const SizedBox(height: 32),
-          _buildStartGenerationButton(isDark),
+          _buildStartGenerationButton(context, isDark,
+              onStartGeneration: onStartGeneration),
           const SizedBox(height: 32),
         ],
       ),
     );
   }
 
-  Widget _buildSingleImagePicker(bool isDark) {
+  Widget _buildSingleImagePicker(
+    BuildContext context,
+    bool isDark, {
+    required ValueNotifier<String?> selectedSourceImage,
+  }) {
     return GestureDetector(
       onTap: () async {
         final picker = ImagePicker();
         final image = await picker.pickImage(source: ImageSource.gallery);
         if (image != null) {
-          setState(() {
-            _selectedSourceImage = image.path;
-          });
+          selectedSourceImage.value = image.path;
         }
       },
       child: Container(
@@ -864,16 +910,18 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
                 : Colors.black.withOpacity(0.1),
             width: 1.5,
           ),
-          image: _selectedSourceImage != null
+          image: selectedSourceImage.value != null
               ? DecorationImage(
-                  image: _selectedSourceImage!.startsWith('assets/')
-                      ? AssetImage(_selectedSourceImage!)
-                      : FileImage(File(_selectedSourceImage!)) as ImageProvider,
+                  image: selectedSourceImage.value!.startsWith('assets/')
+                      ? AssetImage(selectedSourceImage.value!)
+                      : FileImage(
+                          File(selectedSourceImage.value!),
+                        ) as ImageProvider,
                   fit: BoxFit.cover,
                 )
               : null,
         ),
-        child: _selectedSourceImage == null
+        child: selectedSourceImage.value == null
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -918,11 +966,15 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     );
   }
 
-  Widget _buildStartGenerationButton(bool isDark) {
+  Widget _buildStartGenerationButton(
+    BuildContext context,
+    bool isDark, {
+    required VoidCallback onStartGeneration,
+  }) {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
-        onPressed: _onStartGeneration,
+        onPressed: onStartGeneration,
         icon: const Icon(Icons.brush, size: 18),
         label: const Text(
           '画像を生成する',
@@ -941,7 +993,8 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
     );
   }
 
-  Widget _buildActionButton({
+  Widget _buildActionButton(
+    BuildContext context, {
     required VoidCallback onPressed,
     required IconData icon,
     required String label,
@@ -962,15 +1015,13 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 0,
-          side: isDark
-              ? null
-              : BorderSide(color: Colors.black.withOpacity(0.1)),
+          side: isDark ? null : BorderSide(color: Colors.black.withOpacity(0.1)),
         ),
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(BuildContext context, String title) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -986,6 +1037,7 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
   }
 
   Widget _buildTextField(
+    BuildContext context,
     TextEditingController controller,
     String hint, {
     int maxLines = 1,
@@ -1021,15 +1073,14 @@ class _CharacterFormPageState extends ConsumerState<CharacterFormPage> {
             width: 2.0,
           ),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
 
   Widget _buildDropdown(
+    BuildContext context,
     String value,
     List<String> items,
     ValueChanged<String?> onChanged,
