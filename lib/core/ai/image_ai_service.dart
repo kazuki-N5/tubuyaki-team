@@ -21,10 +21,7 @@ class ImageAiService extends _$ImageAiService {
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'image': base64Image,
-          'prompt': prompt,
-        }),
+        body: jsonEncode({'image': base64Image, 'prompt': prompt}),
       );
 
       if (response.statusCode == 200) {

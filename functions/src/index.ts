@@ -30,7 +30,7 @@ export const analyzeImage = onRequest({
         const key = GEMINI_API_KEY.value();
         const genAI = new GoogleGenerativeAI(key);
         const model = genAI.getGenerativeModel({
-            model: "gemini-2.0-flash-lite-preview-02-05",
+            model: "gemini-2.5-flash-lite",
         });
 
         logger.info("--- IMAGE ANALYSIS INPUT (GEMINI) ---", { prompt });
@@ -48,8 +48,8 @@ export const analyzeImage = onRequest({
         const text = result.response.text();
         const usage = result.response.usageMetadata;
 
-        logger.info("--- IMAGE ANALYSIS OUTPUT (GEMINI) ---", { 
-            text, 
+        logger.info("--- IMAGE ANALYSIS OUTPUT (GEMINI) ---", {
+            text,
             usage: usage // トークン使用量を記録
         });
 
@@ -79,7 +79,7 @@ export const generateImage = onRequest({
 
     try {
         const key = XAI_API_KEY.value();
-        
+
         const generationModel = model || "grok-imagine-image";
         logger.info("--- IMAGE GENERATION INPUT (GROK) ---", {
             prompt,
@@ -130,9 +130,9 @@ export const generateImage = onRequest({
 /**
  * AIとのチャット（ストリーミング対応）
  */
-export const chat = onRequest({ 
+export const chat = onRequest({
     region: "asia-northeast1",
-    cors: true, 
+    cors: true,
     timeoutSeconds: 300,
     secrets: [GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY]
 }, async (req, res) => {
@@ -173,7 +173,7 @@ export const chat = onRequest({
 
             const chatSession = model.startChat({ history });
             const result = await chatSession.sendMessageStream(userInput);
-            
+
             logger.info("--- CHAT INPUT (GEMINI) ---", {
                 modelName: modelName || "gemini-1.5-flash",
                 systemPrompt,
@@ -292,9 +292,9 @@ export const chat = onRequest({
 /**
  * 日記の自動生成（ストリーミング対応）
  */
-export const generateSummary = onRequest({ 
+export const generateSummary = onRequest({
     region: "asia-northeast1",
-    cors: true, 
+    cors: true,
     timeoutSeconds: 300,
     secrets: [GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY]
 }, async (req, res) => {
