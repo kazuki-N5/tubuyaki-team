@@ -853,7 +853,7 @@ class _FeedbackSheet extends HookConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white10 : Colors.black10,
+                      color: isDark ? Colors.white10 : Colors.black.withOpacity(0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.close, size: 16),
