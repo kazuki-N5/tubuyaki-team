@@ -5,11 +5,12 @@ import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/ge
 import OpenAI from "openai";
 import { defineSecret } from "firebase-functions/params";
 import * as admin from "firebase-admin";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 if (admin.apps.length === 0) {
     admin.initializeApp();
 }
-const db = admin.firestore();
+const db = getFirestore();
 
 // Secretの定義
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
@@ -75,7 +76,7 @@ export const onUserCreate = functions.auth.user().onCreate(async (user) => {
     await db.collection("users").doc(user.uid).set({
         credits: 30,
         email: user.email,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
     }, { merge: true });
 });
 
