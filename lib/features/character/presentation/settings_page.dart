@@ -11,6 +11,7 @@ import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
 import 'package:tubuyaki/core/credit/credit_service.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
 
 class SettingsPage extends HookConsumerWidget {
@@ -71,6 +72,27 @@ class SettingsPage extends HookConsumerWidget {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
+                                // アバター
+                                CircleAvatar(
+                                  radius: 32,
+                                  backgroundColor: isDark
+                                      ? Colors.white10
+                                      : Colors.black.withOpacity(0.05),
+                                  backgroundImage:
+                                      (isLoggedIn && user.photoURL != null)
+                                          ? NetworkImage(user.photoURL!)
+                                          : null,
+                                  child: (isLoggedIn && user.photoURL != null)
+                                      ? null
+                                      : Icon(
+                                          Icons.person,
+                                          size: 38,
+                                          color: isDark
+                                              ? Colors.white30
+                                              : Colors.black26,
+                                        ),
+                                ),
+                                const SizedBox(width: 16),
                                 // ユーザー情報
                                 Expanded(
                                   child: Column(
@@ -84,10 +106,10 @@ class SettingsPage extends HookConsumerWidget {
                                             : 'ゲストユーザー',
                                         style: TextStyle(
                                           fontWeight: FontWeight.w900,
-                                          fontSize: 22,
+                                          fontSize: 20,
                                           color: isDark
                                               ? Colors.white
-                                              : Colors.black,
+                                              : Colors.black87,
                                           letterSpacing: -0.5,
                                         ),
                                       ),
@@ -98,89 +120,80 @@ class SettingsPage extends HookConsumerWidget {
                                         style: TextStyle(
                                           fontSize: 13,
                                           color: isDark
-                                              ? Colors.white38
-                                              : Colors.black38,
+                                              ? Colors.white54
+                                              : Colors.black54,
                                         ),
                                       ),
                                       if (isLoggedIn) ...[
-                                        const SizedBox(height: 20),
-                                        Container(
-                                          padding: const EdgeInsets.all(16),
-                                          decoration: BoxDecoration(
-                                            color: isDark ? Colors.white.withOpacity(0.03) : Colors.black.withOpacity(0.02),
-                                            borderRadius: BorderRadius.circular(16),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    '所持ピース',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: isDark ? Colors.white38 : Colors.black38,
-                                                      letterSpacing: 1.2,
-                                                    ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            // ピース表示
+                                            SvgPicture.asset(
+                                              'assets/icons/piece.svg',
+                                              width: 24,
+                                              height: 24,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Consumer(
+                                              builder: (context, ref, _) {
+                                                final credits = ref.watch(creditServiceProvider).value ?? 0;
+                                                return Text(
+                                                  '$credits',
+                                                  style: TextStyle(
+                                                    fontSize: 22,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: isDark
+                                                        ? Colors.amber.shade200
+                                                        : Colors.amber.shade800,
+                                                    fontFamily: 'monospace',
                                                   ),
-                                                  Consumer(
-                                                    builder: (context, ref, _) {
-                                                      final credits = ref.watch(creditServiceProvider).value ?? 0;
-                                                      return Text(
-                                                        '$credits',
-                                                        style: TextStyle(
-                                                          fontSize: 28,
-                                                          fontWeight: FontWeight.w900,
-                                                          color: isDark
-                                                              ? Colors.amber.shade200
-                                                              : Colors.amber.shade800,
-                                                          fontFamily: 'monospace',
-                                                        ),
-                                                      );
-                                                    },
+                                                );
+                                              },
+                                            ),
+                                            const Spacer(),
+                                            // チャージ
+                                            GestureDetector(
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(builder: (context) => const PurchasePage()),
+                                                );
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 16,
+                                                  vertical: 6,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.blue.withValues(alpha: 0.15),
+                                                  borderRadius: BorderRadius.circular(30),
+                                                  border: Border.all(
+                                                    color: Colors.blue.withValues(alpha: 0.3),
+                                                    width: 1.5,
                                                   ),
-                                                ],
-                                              ),
-                                              const Spacer(),
-                                              // チャージ
-                                              GestureDetector(
-                                                onTap: () {
-                                                  Navigator.push(
-                                                    context,
-                                                    MaterialPageRoute(builder: (context) => const PurchasePage()),
-                                                  );
-                                                },
-                                                child: Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                    horizontal: 20,
-                                                    vertical: 10,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.blue.withOpacity(0.1),
-                                                    borderRadius: BorderRadius.circular(12),
-                                                    border: Border.all(
-                                                      color: Colors.blue.withOpacity(0.2),
-                                                      width: 1,
-                                                    ),
-                                                  ),
-                                                  child: const Text(
-                                                    'チャージ',
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: Colors.blue,
-                                                    ),
+                                                ),
+                                                child: const Text(
+                                                  'チャージ',
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: Colors.blue,
                                                   ),
                                                 ),
                                               ),
-                                            ],
-                                          ),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ],
                                   ),
                                 ),
+                                if (!isLoggedIn)
+                                  Icon(
+                                    Icons.chevron_right,
+                                    color: isDark ? Colors.white24 : Colors.grey,
+                                  ),
                               ],
                             ),
                           ),
@@ -196,74 +209,67 @@ class SettingsPage extends HookConsumerWidget {
               ],
             ),
 
+            // 2. プレミアムプラン誘導
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFF1A1A1A), const Color(0xFF0D0D0D)]
-                        : [const Color(0xFFF8F8F8), Colors.white],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
+                  color: isDark ? Colors.black : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : Colors.black.withOpacity(0.05),
-                    width: 1,
+                        ? Colors.white.withOpacity(0.15)
+                        : Colors.black.withOpacity(0.1),
+                    width: 1.5,
                   ),
                   boxShadow: [
-                    if (!isDark)
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'プレミアムプラン',
-                      style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 20,
-                        letterSpacing: -0.5,
-                      ),
+                    Row(
+                      children: [
+                        const Icon(Icons.star, color: Colors.white),
+                        const SizedBox(width: 8),
+                        Text(
+                          'プレミアムプラン',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       '広告を非表示にして、すべての機能を解放しましょう。',
                       style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
+                        color: isDark ? Colors.white70 : Colors.black87,
                         fontSize: 13,
-                        height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {},
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isDark ? Colors.white : Colors.black,
-                          foregroundColor: isDark ? Colors.black : Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {},
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isDark ? Colors.white : Colors.black,
+                        foregroundColor: isDark ? Colors.black : Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Text(
-                          '詳細を見る',
-                          style: TextStyle(fontWeight: FontWeight.w900),
-                        ),
+                      ),
+                      child: const Text(
+                        '詳細を見る',
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],

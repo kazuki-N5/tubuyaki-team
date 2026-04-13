@@ -119,8 +119,7 @@ class TubuyakiApp extends ConsumerWidget {
         builder: (context, ref, child) {
           final authState = ref.watch(authNotifierProvider);
           return authState.when(
-            data: (user) =>
-                user != null ? const MainLayoutScreen() : const LoginPage(),
+            data: (user) => const MainLayoutScreen(),
             loading: () => const Scaffold(
               body: Center(child: CircularProgressIndicator()),
             ),
