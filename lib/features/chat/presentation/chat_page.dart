@@ -348,13 +348,28 @@ class _ModelBottomSheet extends ConsumerWidget {
                 },
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(
-                    '$creditsピース保有中 >',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white38 : Colors.grey,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/icons/piece.svg',
+                        width: 10,
+                        height: 10,
+                        colorFilter: ColorFilter.mode(
+                          isDark ? Colors.white38 : Colors.grey,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$creditsピース保有中 >',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white38 : Colors.grey,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -416,10 +431,10 @@ class _ModelBottomSheet extends ConsumerWidget {
                         const SizedBox(width: 8),
                         SvgPicture.asset(
                           'assets/icons/piece.svg',
-                          width: 12,
-                          height: 12,
-                          colorFilter: ColorFilter.mode(
-                            const Color(0xFF7B5CFF),
+                          width: 14,
+                          height: 14,
+                          colorFilter: const ColorFilter.mode(
+                            Color(0xFF7B5CFF),
                             BlendMode.srcIn,
                           ),
                         ),
