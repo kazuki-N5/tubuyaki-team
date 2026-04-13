@@ -25,7 +25,6 @@ import 'features/chat/presentation/chat_page.dart';
 import 'features/summary/presentation/summary_page.dart';
 import 'features/character/presentation/settings_page.dart';
 import 'features/history/presentation/history_page.dart';
-import 'features/auth/presentation/login_page.dart';
 import 'features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/core/presentation/widgets/admob_banner_ad.dart';
