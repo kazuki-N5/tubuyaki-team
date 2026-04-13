@@ -12,6 +12,7 @@ import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
 import 'package:tubuyaki/core/credit/credit_service.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
 
 class SettingsPage extends HookConsumerWidget {
   const SettingsPage({super.key});
@@ -71,27 +72,6 @@ class SettingsPage extends HookConsumerWidget {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                // アバター
-                                CircleAvatar(
-                                  radius: 32,
-                                  backgroundColor: isDark
-                                      ? Colors.white10
-                                      : Colors.black.withOpacity(0.05),
-                                  backgroundImage:
-                                      (isLoggedIn && user.photoURL != null)
-                                          ? NetworkImage(user.photoURL!)
-                                          : null,
-                                  child: (isLoggedIn && user.photoURL != null)
-                                      ? null
-                                      : Icon(
-                                          Icons.person,
-                                          size: 38,
-                                          color: isDark
-                                              ? Colors.white30
-                                              : Colors.black26,
-                                        ),
-                                ),
-                                const SizedBox(width: 16),
                                 // ユーザー情報
                                 Expanded(
                                   child: Column(
@@ -127,13 +107,6 @@ class SettingsPage extends HookConsumerWidget {
                                         const SizedBox(height: 8),
                                         Row(
                                           children: [
-                                            // ピース表示
-                                            SvgPicture.asset(
-                                              'assets/icons/piece.svg',
-                                              width: 24,
-                                              height: 24,
-                                            ),
-                                            const SizedBox(width: 8),
                                             Consumer(
                                               builder: (context, ref, _) {
                                                 final credits = ref.watch(creditServiceProvider).value ?? 0;
@@ -188,11 +161,6 @@ class SettingsPage extends HookConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                if (!isLoggedIn)
-                                  Icon(
-                                    Icons.chevron_right,
-                                    color: isDark ? Colors.white24 : Colors.grey,
-                                  ),
                               ],
                             ),
                           ),
@@ -236,8 +204,6 @@ class SettingsPage extends HookConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.star, color: Colors.white),
-                        const SizedBox(width: 8),
                         Text(
                           'プレミアムプラン',
                           style: TextStyle(
