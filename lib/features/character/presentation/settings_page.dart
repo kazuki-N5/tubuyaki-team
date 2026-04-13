@@ -571,20 +571,7 @@ class SettingsPage extends HookConsumerWidget {
                     ),
                   ),
                 ),
-                const Divider(height: 1),
-                _buildSettingsTile(
-                  context,
-                  icon: Icons.auto_awesome,
-                  title: 'AIモデル',
-                  trailing: Text(
-                    ref.watch(chatModelProvider).label,
-                    style: TextStyle(
-                      color: isDark ? Colors.white60 : Colors.black54,
-                      fontSize: 14,
-                    ),
-                  ),
-                  onTap: () => _showModelSelector(context, ref),
-                ),
+
                 const Divider(height: 1),
                 _buildSettingsTile(
                   context,
@@ -762,27 +749,7 @@ class SettingsPage extends HookConsumerWidget {
     );
   }
 
-  void _showModelSelector(BuildContext context, WidgetRef ref) {
-    showCupertinoModalPopup(
-      context: context,
-      builder: (context) => CupertinoActionSheet(
-        title: const Text('使用するAIモデルを選択'),
-        actions: ChatModel.values.map((model) {
-          return CupertinoActionSheetAction(
-            onPressed: () {
-              ref.read(chatModelProvider.notifier).setChatModel(model);
-              Navigator.pop(context);
-            },
-            child: Text(model.label),
-          );
-        }).toList(),
-        cancelButton: CupertinoActionSheetAction(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('キャンセル'),
-        ),
-      ),
-    );
-  }
+
 
   void _showTimePicker(BuildContext context, WidgetRef ref, TimeOfDay initialTime) {
     showCupertinoModalPopup(
