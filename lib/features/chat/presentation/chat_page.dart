@@ -464,7 +464,15 @@ class _ModelBottomSheet extends ConsumerWidget {
                 ),
               ),
               if (isSelected)
-                const Icon(Icons.check, color: Color(0xFF7B5CFF), size: 24),
+                SvgPicture.asset(
+                  'assets/icons/piece.svg',
+                  width: 24,
+                  height: 24,
+                  colorFilter: const ColorFilter.mode(
+                    Color(0xFF7B5CFF),
+                    BlendMode.srcIn,
+                  ),
+                ),
             ],
           ),
         ),
