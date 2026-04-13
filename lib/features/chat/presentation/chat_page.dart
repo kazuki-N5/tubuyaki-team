@@ -229,10 +229,6 @@ class ChatPage extends HookConsumerWidget {
                                 padding: const EdgeInsets.all(12),
                                 child: SvgPicture.asset(
                                   'assets/icons/piece.svg',
-                                  colorFilter: const ColorFilter.mode(
-                                    Colors.amber,
-                                    BlendMode.srcIn,
-                                  ),
                                 ),
                               ),
                             ),
@@ -358,12 +354,8 @@ class _ModelBottomSheet extends ConsumerWidget {
                     children: [
                       SvgPicture.asset(
                         'assets/icons/piece.svg',
-                        width: 12,
-                        height: 12,
-                        colorFilter: const ColorFilter.mode(
-                          Colors.amber,
-                          BlendMode.srcIn,
-                        ),
+                        width: 14,
+                        height: 14,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -436,12 +428,8 @@ class _ModelBottomSheet extends ConsumerWidget {
                         const SizedBox(width: 8),
                         SvgPicture.asset(
                           'assets/icons/piece.svg',
-                          width: 16,
-                          height: 16,
-                          colorFilter: const ColorFilter.mode(
-                            Colors.amber,
-                            BlendMode.srcIn,
-                          ),
+                          width: 18,
+                          height: 18,
                         ),
                         const SizedBox(width: 4),
                         Text(
