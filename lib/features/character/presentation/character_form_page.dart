@@ -23,13 +23,14 @@ class CharacterFormPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Controllers for the main form
     final nameController = useTextEditingController();
-    final freeDescriptionController = useTextEditingController();
+    final personalityController = useTextEditingController();
+    final relationshipController = useTextEditingController();
 
     // Controllers for image generation
     final promptController = useTextEditingController();
     final additionalController = useTextEditingController();
 
-    final selectedRelationship = useState('友達');
+    // final selectedRelationship = useState('友達'); // Controllerに変更
     final selectedTone = useState('丁寧・敬語');
 
 
@@ -51,9 +52,9 @@ class CharacterFormPage extends HookConsumerWidget {
       if (character != null) {
         final char = character!;
         nameController.text = char.name;
-        selectedRelationship.value = char.relationship ?? '友達';
+        relationshipController.text = char.relationship ?? '友達';
         selectedTone.value = char.tone;
-        freeDescriptionController.text = char.personality;
+        personalityController.text = char.personality;
 
         finalImagePath.value = char.iconPath;
         sourceOriginalPath.value = char.imageAssetPath;
@@ -92,16 +93,28 @@ class CharacterFormPage extends HookConsumerWidget {
       '天然',
     ];
 
-    void onAddTag(String tag) {
-      final currentText = freeDescriptionController.text;
+    void onAddPersonalityTag(String tag) {
+      final currentText = personalityController.text;
       if (currentText.isEmpty) {
-        freeDescriptionController.text = tag;
+        personalityController.text = tag;
       } else {
-        // すでに内容がある場合は、カンマやスペースで区切って追記
         if (currentText.endsWith(' ') || currentText.endsWith('、') || currentText.endsWith('。')) {
-          freeDescriptionController.text = '$currentText$tag';
+          personalityController.text = '$currentText$tag';
         } else {
-          freeDescriptionController.text = '$currentText、$tag';
+          personalityController.text = '$currentText、$tag';
+        }
+      }
+    }
+
+    void onAddRelationshipTag(String tag) {
+      final currentText = relationshipController.text;
+      if (currentText.isEmpty || currentText == '友達') {
+        relationshipController.text = tag;
+      } else {
+        if (currentText.endsWith(' ') || currentText.endsWith('、') || currentText.endsWith('。')) {
+          relationshipController.text = '$currentText$tag';
+        } else {
+          relationshipController.text = '$currentText、$tag';
         }
       }
     }
@@ -271,11 +284,11 @@ class CharacterFormPage extends HookConsumerWidget {
         id: character?.id ?? 'custom_${DateTime.now().millisecondsSinceEpoch}',
         name: nameController.text.isEmpty ? 'カスタムパートナー' : nameController.text,
         tone: selectedTone.value,
-        personality: freeDescriptionController.text,
+        personality: personalityController.text,
         type: 'custom',
         imageAssetPath: sourceOriginalPath.value ?? finalImageAssetPath.value,
         iconPath: finalImagePath.value,
-        relationship: selectedRelationship.value,
+        relationship: relationshipController.text,
       );
 
       await ref.read(customCharactersNotifierProvider.notifier).save(char);
@@ -441,11 +454,27 @@ class CharacterFormPage extends HookConsumerWidget {
                   _buildTextField(context, nameController, 'パートナーの名前を入力'),
                   const SizedBox(height: 24),
                   _buildSectionTitle(context, '関係性'),
-                  _buildDropdown(
+                  _buildTextField(
                     context,
-                    selectedRelationship.value,
-                    relationships,
-                    (val) => selectedRelationship.value = val!,
+                    relationshipController,
+                    '例: 幼馴染、頼れる先輩など',
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: relationships.map((tag) {
+                      return ActionChip(
+                        label: Text(tag),
+                        onPressed: () => onAddRelationshipTag(tag),
+                        backgroundColor: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
+                        labelStyle: TextStyle(
+                          color: isDark ? Colors.white70 : Colors.black87,
+                          fontSize: 12,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 24),
                   const SizedBox(height: 24),
@@ -460,7 +489,7 @@ class CharacterFormPage extends HookConsumerWidget {
                   _buildSectionTitle(context, '自由記述（こだわり）'),
                   _buildTextField(
                     context,
-                    freeDescriptionController,
+                    personalityController,
                     '例: たまに語尾に「〜だぞ」とつける。',
                     maxLines: 2,
                   ),
@@ -471,7 +500,7 @@ class CharacterFormPage extends HookConsumerWidget {
                     children: personalityTags.map((tag) {
                       return ActionChip(
                         label: Text(tag),
-                        onPressed: () => onAddTag(tag),
+                        onPressed: () => onAddPersonalityTag(tag),
                         backgroundColor: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
                         labelStyle: TextStyle(
                           color: isDark ? Colors.white70 : Colors.black87,
