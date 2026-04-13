@@ -23,7 +23,6 @@ class ChatPage extends HookConsumerWidget {
     final activeChar = ref.watch(characterRepositoryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isModelSelectorVisible = useState(false);
-    final selectedModel = ref.watch(chatModelProvider);
 
     void scrollToBottom() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -122,7 +121,7 @@ class ChatPage extends HookConsumerWidget {
                     return Align(
                       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         margin: const EdgeInsets.symmetric(vertical: 4),
                         constraints: BoxConstraints(
                           maxWidth: MediaQuery.of(context).size.width * 0.75,
@@ -165,19 +164,24 @@ class ChatPage extends HookConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // AIモデル選択パネル (画像を参考にした高級感のあるデザイン)
+                    // AIモデル選択パネル (コンパクト & グラスモルフィズム)
                     if (isModelSelectorVisible.value)
                       Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        padding: const EdgeInsets.all(8),
+                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF121212).withOpacity(0.9) : Colors.white,
-                          borderRadius: BorderRadius.circular(24),
+                          color: isDark 
+                              ? const Color(0xFF1E1E1E).withOpacity(0.9) 
+                              : Colors.white.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.3),
-                              blurRadius: 20,
-                              offset: const Offset(0, -5),
+                              color: Colors.black.withOpacity(0.2),
+                              blurRadius: 15,
+                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),
@@ -188,7 +192,7 @@ class ChatPage extends HookConsumerWidget {
                               ref,
                               model: ChatModel.deepSeek,
                               nickname: 'zeta',
-                              description: '日常の雑談や初めてのチャットにおすすめ',
+                              description: '日常の雑談に',
                               costText: '無料',
                               icon: Icons.bolt,
                               iconColor: Colors.orangeAccent,
@@ -199,7 +203,7 @@ class ChatPage extends HookConsumerWidget {
                               ref,
                               model: ChatModel.glm,
                               nickname: 'koji',
-                              description: '卓越した記憶力で生み出す、圧倒的な没入感',
+                              description: '圧倒的な没入感',
                               costText: '1コイン/回',
                               icon: Icons.auto_awesome,
                               iconColor: Colors.blueAccent,
@@ -210,7 +214,7 @@ class ChatPage extends HookConsumerWidget {
                               ref,
                               model: ChatModel.gemini,
                               nickname: 'luca',
-                              description: '細かな設定も逃さない、賢いストーリーテリング',
+                              description: '賢いストーリーテリング',
                               costText: '1コイン/回',
                               icon: Icons.lightbulb,
                               iconColor: Colors.purpleAccent,
@@ -222,30 +226,30 @@ class ChatPage extends HookConsumerWidget {
                     
                     // メッセージ入力行
                     Container(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Row(
                         children: [
                           // モデル選択トグル
                           GestureDetector(
                             onTap: () => isModelSelectorVisible.value = !isModelSelectorVisible.value,
-                            child: Container(
-                              width: 48,
-                              height: 48,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: 44,
+                              height: 44,
                               decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF252525) : Colors.white,
+                                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                                 shape: BoxShape.circle,
-                                boxShadow: [
-                                  if (isModelSelectorVisible.value)
-                                    BoxShadow(
-                                      color: Colors.blueAccent.withOpacity(0.4),
-                                      blurRadius: 10,
-                                    )
-                                ],
+                                border: Border.all(
+                                  color: isModelSelectorVisible.value 
+                                      ? Colors.blueAccent 
+                                      : (isDark ? Colors.white10 : Colors.black.withOpacity(0.1)),
+                                  width: 1.5,
+                                ),
                               ),
                               child: Icon(
-                                isModelSelectorVisible.value ? Icons.close : Icons.auto_awesome_motion,
-                                color: isModelSelectorVisible.value ? Colors.blueAccent : (isDark ? Colors.white : Colors.black),
-                                size: 20,
+                                isModelSelectorVisible.value ? Icons.keyboard_arrow_down : Icons.auto_awesome,
+                                color: isModelSelectorVisible.value ? Colors.blueAccent : (isDark ? Colors.white70 : Colors.black54),
+                                size: 18,
                               ),
                             ),
                           ),
@@ -256,15 +260,15 @@ class ChatPage extends HookConsumerWidget {
                               style: TextStyle(color: isDark ? Colors.white : Colors.black),
                               decoration: InputDecoration(
                                 filled: true,
-                                fillColor: isDark ? const Color(0xFF252525) : Colors.white,
-                                hintText: '話しかける...',
+                                fillColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                                hintText: 'メッセージを入力...',
                                 hintStyle: TextStyle(
                                   fontSize: 14,
-                                  color: isDark ? Colors.white30 : Colors.black38,
+                                  color: isDark ? Colors.white24 : Colors.black26,
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                                 border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(30),
+                                  borderRadius: BorderRadius.circular(24),
                                   borderSide: BorderSide.none,
                                 ),
                               ),
@@ -272,14 +276,11 @@ class ChatPage extends HookConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          IconButton.filled(
-                            icon: const Icon(Icons.send),
+                          IconButton(
+                            icon: const Icon(Icons.send_rounded),
                             onPressed: isLoading ? null : sendMessage,
-                            style: IconButton.styleFrom(
-                              backgroundColor: isDark ? Colors.white : Colors.black,
-                              foregroundColor: isDark ? Colors.black : Colors.white,
-                              fixedSize: const Size(48, 48),
-                            ),
+                            color: isDark ? Colors.white : Colors.black,
+                            padding: EdgeInsets.zero,
                           ),
                         ],
                       ),
@@ -294,8 +295,9 @@ class ChatPage extends HookConsumerWidget {
             top: 100,
             right: 16,
             child: FloatingActionButton.small(
-              backgroundColor: Colors.red.withOpacity(0.5),
-              child: const Icon(Icons.delete_forever, color: Colors.white, size: 18),
+              backgroundColor: Colors.red.withOpacity(0.3),
+              elevation: 0,
+              child: const Icon(Icons.delete_outline, color: Colors.white, size: 16),
               onPressed: () => ref.read(chatRepositoryProvider.notifier).clearHistory(),
             ),
           ),
@@ -320,85 +322,73 @@ class ChatPage extends HookConsumerWidget {
     final isSelected = selectedModel == model;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
       child: InkWell(
         onTap: () {
           ref.read(chatModelProvider.notifier).setChatModel(model);
           isVisible.value = false;
         },
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          padding: const EdgeInsets.all(16),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
-                ? (isDark ? const Color(0xFF2D2D3A) : Colors.blue.withOpacity(0.08))
-                : (isDark ? Colors.transparent : Colors.transparent),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isSelected
-                  ? (isDark ? const Color(0xFF7B61FF) : Colors.blueAccent)
-                  : Colors.transparent,
-              width: 1.5,
-            ),
+                ? (isDark ? Colors.white.withOpacity(0.08) : Colors.blue.withOpacity(0.05))
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.15),
+                  color: iconColor.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
+                child: Icon(icon, color: iconColor, size: 16),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      nickname,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? Colors.white : Colors.black,
-                        fontFamily: 'Georgia', // 少し情緒的なフォント
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      description,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white60 : Colors.black54,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(
-                          Icons.circle,
-                          size: 8,
-                          color: costText == '無料' ? Colors.greenAccent : Colors.amberAccent,
+                        Text(
+                          nickname,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Text(
                           costText,
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 10,
                             color: isDark ? Colors.white38 : Colors.black38,
                           ),
                         ),
                       ],
                     ),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
                   ],
                 ),
               ),
               if (isSelected)
-                const Icon(Icons.check_rounded, color: Colors.white, size: 24),
+                Icon(
+                  Icons.check_circle, 
+                  color: isDark ? Colors.white : Colors.black87, 
+                  size: 16
+                ),
             ],
           ),
         ),
