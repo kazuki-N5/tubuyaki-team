@@ -8,6 +8,9 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:tubuyaki/firebase_options.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -30,6 +33,18 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // エミュレーターの設定 (デバッグモード時のみ)
+  if (kDebugMode) {
+    const localhost = '192.168.11.10'; // PCのIPアドレスに合わせて調整
+    try {
+      await FirebaseAuth.instance.useAuthEmulator(localhost, 9099);
+      FirebaseFirestore.instance.useFirestoreEmulator(localhost, 8080);
+      print('Firebase Emulators connected (Auth: 9099, Firestore: 8080)');
+    } catch (e) {
+      print('Error connecting to Firebase Emulators: $e');
+    }
+  }
 
   // Google Sign-In v7+ の初期化
   await GoogleSignIn.instance.initialize();
