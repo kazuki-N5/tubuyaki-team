@@ -13,6 +13,8 @@ import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
 import 'package:tubuyaki/core/credit/credit_service.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class SettingsPage extends HookConsumerWidget {
   const SettingsPage({super.key});
@@ -21,6 +23,10 @@ class SettingsPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pageController = usePageController(viewportFraction: 0.8);
     final currentPage = useState(0);
+    final feedbackController = useTextEditingController();
+    final isFeedbackVisible = useState(false);
+    final isSending = useState(false);
+    final size = MediaQuery.of(context).size;
 
     final allChars = ref.watch(characterListProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
@@ -617,7 +623,9 @@ class SettingsPage extends HookConsumerWidget {
                   context,
                   icon: Icons.message_outlined,
                   title: 'ご意見・不具合報告',
-                  onTap: () {},
+                  onTap: () {
+                    isFeedbackVisible.value = true;
+                  },
                 ),
                 const Divider(height: 1),
                 _buildSettingsTile(
@@ -632,7 +640,7 @@ class SettingsPage extends HookConsumerWidget {
               ],
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 0),
             TextButton(
               onPressed: () async {
                 final confirmed = await TubuyakiDialog.show(
@@ -673,8 +681,173 @@ class SettingsPage extends HookConsumerWidget {
           ],
         ),
       ),
-    );
-  }
+      if (isFeedbackVisible.value)
+        GestureDetector(
+          onTap: () {
+            if (!isSending.value) {
+              isFeedbackVisible.value = false;
+              FocusScope.of(context).unfocus();
+            }
+          },
+          child: Container(
+            color: Colors.black45,
+          ),
+        ),
+      AnimatedPositioned(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        left: 0,
+        right: 0,
+        bottom: isFeedbackVisible.value ? 0 : -size.height * 0.7,
+        child: Container(
+          height: size.height * 0.7,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(32),
+              topRight: Radius.circular(32),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 20,
+                offset: const Offset(0, -5),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white10 : Colors.black12,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'ご意見・不具合報告',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      if (!isSending.value) {
+                        isFeedbackVisible.value = false;
+                        FocusScope.of(context).unfocus();
+                      }
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'アプリをより良くするために、あなたの声をお聞かせください。',
+                style: TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+              const SizedBox(height: 20),
+              Expanded(
+                child: TextField(
+                  controller: feedbackController,
+                  maxLines: 8,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: '不具合の内容や、追加してほしい機能など...',
+                    filled: true,
+                    fillColor: isDark
+                        ? Colors.white.withOpacity(0.05)
+                        : Colors.black.withOpacity(0.03),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.all(16),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: isSending.value
+                      ? null
+                      : () async {
+                          if (feedbackController.text.trim().isEmpty) return;
+
+                          isSending.value = true;
+                          try {
+                            final user = FirebaseAuth.instance.currentUser;
+                            await FirebaseFirestore.instance
+                                .collection('feedbacks')
+                                .add({
+                              'content': feedbackController.text.trim(),
+                              'userId': user?.uid,
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'version': '1.0.0',
+                              'platform': 'windows',
+                            });
+
+                            if (context.mounted) {
+                              isFeedbackVisible.value = false;
+                              feedbackController.clear();
+                              FocusScope.of(context).unfocus();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('送信しました。ありがとうございます！')),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('送信に失敗しました。時間をおいて再度お試しください。')),
+                              );
+                            }
+                          } finally {
+                            isSending.value = false;
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isDark ? Colors.white : Colors.black,
+                    foregroundColor: isDark ? Colors.black : Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: isSending.value
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.grey,
+                          ),
+                        )
+                      : const Text(
+                          '送信する',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
 
   Widget _buildCharacterImage(Character character) {
     // 開発中のため画像を表示しない
