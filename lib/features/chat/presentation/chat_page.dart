@@ -305,7 +305,7 @@ class _ModelBottomSheet extends ConsumerWidget {
     final credits = ref.watch(creditServiceProvider).value ?? 0;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
@@ -316,7 +316,7 @@ class _ModelBottomSheet extends ConsumerWidget {
         children: [
           Center(
             child: Container(
-              width: 48,
+              width: 40,
               height: 4,
               decoration: BoxDecoration(
                 color: isDark ? Colors.white10 : Colors.black12,
@@ -324,49 +324,45 @@ class _ModelBottomSheet extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Text(
-            'モデルを選択',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: isDark ? Colors.white : Colors.black,
-              letterSpacing: -0.5,
-            ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                'モデルを選択',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: isDark ? Colors.white : Colors.black,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const PurchasePage()),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    '$creditsピース保有中 >',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white38 : Colors.grey,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
-          GestureDetector(
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const PurchasePage()),
-              );
-            },
-            child: Row(
-              children: [
-                Text(
-                  '$creditsピース保有中',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                ),
-                Text(
-                  ' ・ チャージする >',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white38 : Colors.grey,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
           ...ChatModel.values.map((model) => _buildModelCard(context, ref, model)).toList(),
-          const SizedBox(height: 32),
+          const SizedBox(height: 8),
         ],
       ),
     );
@@ -382,85 +378,78 @@ class _ModelBottomSheet extends ConsumerWidget {
     final selectedBgColor = const Color(0xFF7B5CFF).withOpacity(0.12);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         onTap: () {
           ref.read(chatModelProvider.notifier).setChatModel(model);
           Navigator.pop(context);
         },
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: isSelected ? selectedBgColor : backgroundColor,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected ? selectedBorderColor : Colors.transparent,
               width: 2,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    model.nickname,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? Colors.white : Colors.black,
-                      fontFamily: 'Georgia', // セリフ体っぽく
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          model.nickname,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: isDark ? Colors.white : Colors.black,
+                            fontFamily: 'Georgia',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SvgPicture.asset(
+                          'assets/icons/piece.svg',
+                          width: 12,
+                          height: 12,
+                          colorFilter: ColorFilter.mode(
+                            const Color(0xFF7B5CFF),
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          model.cost == 0 ? '無料' : '${model.cost}ピース',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            color: const Color(0xFF7B5CFF),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  if (isSelected)
-                    const Icon(Icons.check, color: Colors.white, size: 24),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                model.description,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white70 : Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  SvgPicture.asset(
-                    'assets/icons/piece.svg',
-                    width: 16,
-                    height: 16,
-                    colorFilter: ColorFilter.mode(
-                      const Color(0xFF7B5CFF),
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    model.cost == 0 ? '無料' : '${model.cost}ピース/回',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: const Color(0xFF7B5CFF),
-                    ),
-                  ),
-                  if (model == ChatModel.glm) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 2),
                     Text(
-                      'リリース記念割引中🥹',
+                      model.description,
                       style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white24 : Colors.black26,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: isDark ? Colors.white70 : Colors.black87,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ],
+                ),
               ),
+              if (isSelected)
+                const Icon(Icons.check, color: Color(0xFF7B5CFF), size: 24),
             ],
           ),
         ),
