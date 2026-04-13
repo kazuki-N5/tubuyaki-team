@@ -8,12 +8,45 @@ part 'ai_service.g.dart';
 enum ChatModel { deepSeek, gemini, glm }
 
 extension ChatModelX on ChatModel {
+  String get nickname {
+    switch (this) {
+      case ChatModel.deepSeek:
+        return 'zeta';
+      case ChatModel.gemini:
+        return 'koji';
+      case ChatModel.glm:
+        return 'luca';
+    }
+  }
+
+  String get description {
+    switch (this) {
+      case ChatModel.deepSeek:
+        return 'やめられない、zetaならではの会話体験';
+      case ChatModel.gemini:
+        return '卓越した記憶力で生み出す、圧倒的な没入感';
+      case ChatModel.glm:
+        return '細かな設定も逃さない、賢いストーリーテリング';
+    }
+  }
+
+  int get cost {
+    switch (this) {
+      case ChatModel.deepSeek:
+        return 0;
+      case ChatModel.gemini:
+        return 4;
+      case ChatModel.glm:
+        return 8;
+    }
+  }
+
   String get label {
     switch (this) {
       case ChatModel.deepSeek:
         return 'DeepSeek-V3';
       case ChatModel.gemini:
-        return 'Gemini 1.5 Flash-Lite';
+        return 'Gemini 1.5 Flash';
       case ChatModel.glm:
         return 'GLM-4.7';
     }

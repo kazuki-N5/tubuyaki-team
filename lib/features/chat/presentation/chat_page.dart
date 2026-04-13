@@ -25,6 +25,7 @@ class ChatPage extends HookConsumerWidget {
     final isLoading = ref.watch(chatServiceProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isModelSelectorVisible = useState(false);
     final selectedModel = ref.watch(chatModelProvider);
     final currentCredits = ref.watch(creditServiceProvider).value ?? 0;
 
@@ -46,15 +47,16 @@ class ChatPage extends HookConsumerWidget {
       final chatLoading = ref.read(chatServiceProvider);
 
       // コストチェック
-      final isFree = selectedModel == ChatModel.deepSeek;
-      if (!isFree && currentCredits < 1) {
+      final cost = selectedModel.cost;
+      if (cost > 0 && currentCredits < cost) {
         if (!context.mounted) return;
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: const Text('ピースが足りません'),
-            content: const Text('このモデル（luca / koji）を利用するには1ピース必要です。'),
+            content: Text('${selectedModel.nickname} を利用するには $cost ピース必要です。'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -71,6 +73,7 @@ class ChatPage extends HookConsumerWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.blueAccent,
                   foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                 ),
                 child: const Text('ピースを追加する'),
               ),
@@ -208,6 +211,28 @@ class ChatPage extends HookConsumerWidget {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Row(
                         children: [
+                          // モデル選択トグル
+                          GestureDetector(
+                            onTap: () => _showModelBottomSheet(context, ref),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDark ? Colors.white10 : Colors.black.withOpacity(0.1),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.auto_awesome,
+                                color: isDark ? Colors.white70 : Colors.black54,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
                               controller: textController,
@@ -260,5 +285,178 @@ class ChatPage extends HookConsumerWidget {
     );
   }
 
+  void _showModelBottomSheet(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => const _ModelBottomSheet(),
+    );
+  }
+}
+
+class _ModelBottomSheet extends ConsumerWidget {
+  const _ModelBottomSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedModel = ref.watch(chatModelProvider);
+    final credits = ref.watch(creditServiceProvider).value ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 48,
+              height: 4,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white10 : Colors.black12,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'AIモデルを選択',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: isDark ? Colors.white : Colors.black,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const PurchasePage()),
+              );
+            },
+            child: Row(
+              children: [
+                Text(
+                  '$creditsピース保有中',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+                Text(
+                  ' ・ チャージする >',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white38 : Colors.grey,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          ...ChatModel.values.map((model) => _buildModelCard(context, ref, model)).toList(),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModelCard(BuildContext context, WidgetRef ref, ChatModel model) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedModel = ref.watch(chatModelProvider);
+    final isSelected = selectedModel == model;
+    
+    final backgroundColor = isDark ? const Color(0xFF262626) : const Color(0xFFF5F5F5);
+    final selectedBorderColor = const Color(0xFF7B5CFF).withOpacity(0.5);
+    final selectedBgColor = const Color(0xFF7B5CFF).withOpacity(0.12);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: () {
+          ref.read(chatModelProvider.notifier).setChatModel(model);
+          Navigator.pop(context);
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? selectedBgColor : backgroundColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? selectedBorderColor : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      model.nickname,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: isDark ? Colors.white : Colors.black,
+                        fontFamily: 'Georgia',
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        SvgPicture.asset(
+                          'assets/icons/piece.svg',
+                          width: 14,
+                          height: 14,
+                          colorFilter: ColorFilter.mode(
+                            const Color(0xFF7B5CFF),
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          model.cost == 0 ? '無料' : '${model.cost}ピース/回',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            color: const Color(0xFF7B5CFF),
+                          ),
+                        ),
+                        if (model == ChatModel.glm) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            'リリース記念割引中🥹',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: isDark ? Colors.white24 : Colors.black26,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                const Icon(Icons.check, color: Color(0xFF7B5CFF), size: 24),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
