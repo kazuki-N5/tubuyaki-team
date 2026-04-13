@@ -225,10 +225,15 @@ class ChatPage extends HookConsumerWidget {
                                   width: 1.5,
                                 ),
                               ),
-                              child: Icon(
-                                Icons.auto_awesome,
-                                color: isDark ? Colors.white70 : Colors.black54,
-                                size: 18,
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: SvgPicture.asset(
+                                  'assets/icons/piece.svg',
+                                  colorFilter: const ColorFilter.mode(
+                                    Colors.amber,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -353,10 +358,10 @@ class _ModelBottomSheet extends ConsumerWidget {
                     children: [
                       SvgPicture.asset(
                         'assets/icons/piece.svg',
-                        width: 10,
-                        height: 10,
-                        colorFilter: ColorFilter.mode(
-                          isDark ? Colors.white38 : Colors.grey,
+                        width: 12,
+                        height: 12,
+                        colorFilter: const ColorFilter.mode(
+                          Colors.amber,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -431,10 +436,10 @@ class _ModelBottomSheet extends ConsumerWidget {
                         const SizedBox(width: 8),
                         SvgPicture.asset(
                           'assets/icons/piece.svg',
-                          width: 14,
-                          height: 14,
+                          width: 16,
+                          height: 16,
                           colorFilter: const ColorFilter.mode(
-                            Color(0xFF7B5CFF),
+                            Colors.amber,
                             BlendMode.srcIn,
                           ),
                         ),
@@ -464,15 +469,7 @@ class _ModelBottomSheet extends ConsumerWidget {
                 ),
               ),
               if (isSelected)
-                SvgPicture.asset(
-                  'assets/icons/piece.svg',
-                  width: 24,
-                  height: 24,
-                  colorFilter: const ColorFilter.mode(
-                    Color(0xFF7B5CFF),
-                    BlendMode.srcIn,
-                  ),
-                ),
+                const Icon(Icons.check, color: Color(0xFF7B5CFF), size: 24),
             ],
           ),
         ),
