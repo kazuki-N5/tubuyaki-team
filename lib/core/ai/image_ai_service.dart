@@ -99,6 +99,7 @@ $featuresText
     required String prompt,
     String? model,
     String? aspectRatio,
+    String? resolution,
     String? imageUrl,
   }) async {
     final finalPrompt = _buildFinalGenerationPrompt(result: prompt);
@@ -114,6 +115,7 @@ $featuresText
           'prompt': finalPrompt,
           if (model != null) 'model': model,
           if (aspectRatio != null) 'aspectRatio': aspectRatio,
+          'resolution': resolution ?? '2k',
           if (imageUrl != null) 'image_url': imageUrl,
         }),
       );

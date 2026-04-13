@@ -70,7 +70,7 @@ export const generateImage = onRequest({
     timeoutSeconds: 300,
     secrets: [XAI_API_KEY]
 }, async (req, res) => {
-    const { prompt, model, aspectRatio, image_url } = req.body;
+    const { prompt, model, aspectRatio, resolution, image_url } = req.body;
 
     if (!prompt) {
         res.status(400).send("Missing parameter: prompt");
@@ -99,6 +99,7 @@ export const generateImage = onRequest({
                 prompt: prompt,
                 response_format: "b64_json",
                 aspect_ratio: aspectRatio || "9:19.5",
+                resolution: resolution || "2k",
                 image_url: image_url
             })
         });
