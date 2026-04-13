@@ -225,13 +225,11 @@ class ChatPage extends HookConsumerWidget {
                                   width: 1.5,
                                 ),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
+                              alignment: Alignment.center,
                               child: Icon(
                                 Icons.auto_awesome,
                                 color: isDark ? Colors.white70 : Colors.black54,
                                 size: 22,
-                              ),
                               ),
                             ),
                           ),
