@@ -1,9 +1,9 @@
 import { onRequest } from "firebase-functions/v2/https";
+import * as functions from "firebase-functions/v1";
 import * as logger from "firebase-functions/logger";
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 import OpenAI from "openai";
 import { defineSecret } from "firebase-functions/params";
-import { onUserCreated } from "firebase-functions/v2/auth";
 import * as admin from "firebase-admin";
 
 if (admin.apps.length === 0) {
@@ -67,8 +67,7 @@ async function verifyAndDeductCredits(req: any, cost: number): Promise<{ uid: st
 /**
  * 新規ユーザー作成時にクレジットを付与
  */
-export const onUserCreate = onUserCreated(async (event) => {
-    const user = event.data;
+export const onUserCreate = functions.auth.user().onCreate(async (user) => {
     if (!user) return;
 
     logger.info("New User Created, granting initial credits", { uid: user.uid });
@@ -81,9 +80,7 @@ export const onUserCreate = onUserCreated(async (event) => {
 });
 
 
-/**
- * 画像分析 (Gemini 2.0 Flash Lite)
- */
+
 export const analyzeImage = onRequest({
     region: "asia-northeast1",
     cors: true,
