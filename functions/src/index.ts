@@ -1,14 +1,85 @@
 import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
-import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import OpenAI from "openai";
 import { defineSecret } from "firebase-functions/params";
+import { onUserCreated } from "firebase-functions/v2/identity";
+import * as admin from "firebase-admin";
+
+if (admin.apps.length === 0) {
+    admin.initializeApp();
+}
+const db = admin.firestore();
 
 // Secretの定義
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const DEEPSEEK_API_KEY = defineSecret("DEEPSEEK_API_KEY");
 const GLM_API_KEY = defineSecret("GLM_API_KEY");
 const XAI_API_KEY = defineSecret("XAI_API_KEY");
+
+/**
+ * 補助関数: 認証済みユーザーのUIDを取得し、クレジット残高を確認・減算する
+ */
+async function verifyAndDeductCredits(req: any, cost: number): Promise<{ uid: string } | { error: string; status: number }> {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith("Bearer ")) {
+        return { error: "Authentication required", status: 401 };
+    }
+    const token = authHeader.split("Bearer ")[1];
+
+    try {
+        const decodedToken = await admin.auth().verifyIdToken(token);
+        const uid = decodedToken.uid;
+
+        // クレジット消費が0の場合は確認のみ
+        if (cost <= 0) {
+            const userDoc = await db.collection("users").doc(uid).get();
+            if (!userDoc.exists) return { error: "User profile not found", status: 404 };
+            return { uid };
+        }
+
+        // トランザクションでクレジットを減らしてから続行
+        await db.runTransaction(async (t) => {
+            const userRef = db.collection("users").doc(uid);
+            const userDoc = await t.get(userRef);
+
+            if (!userDoc.exists) {
+                throw new Error("USER_NOT_FOUND");
+            }
+
+            const currentCredits = userDoc.data()?.credits ?? 0;
+            if (currentCredits < cost) {
+                throw new Error("INSUFFICIENT_CREDITS");
+            }
+
+            t.update(userRef, { credits: currentCredits - cost });
+        });
+
+        return { uid };
+    } catch (error: any) {
+        if (error.message === "USER_NOT_FOUND") return { error: "User not found", status: 404 };
+        if (error.message === "INSUFFICIENT_CREDITS") return { error: "Insufficient credits", status: 403 };
+        logger.error("Auth/Credit Error:", error);
+        return { error: "Unauthorized", status: 401 };
+    }
+}
+
+/**
+ * 新規ユーザー作成時にクレジットを付与
+ */
+export const onUserCreate = onUserCreated(async (event) => {
+    const user = event.data;
+    if (!user) return;
+
+    logger.info("New User Created, granting initial credits", { uid: user.uid });
+    
+    await db.collection("users").doc(user.uid).set({
+        credits: 30,
+        email: user.email,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+});
+
 
 /**
  * 画像分析 (Gemini 2.0 Flash Lite)
@@ -19,6 +90,13 @@ export const analyzeImage = onRequest({
     timeoutSeconds: 300,
     secrets: [GEMINI_API_KEY]
 }, async (req, res) => {
+    // 認証と残高確認（分析自体は無料だが、その後の生成分 4 を持っているか確認）
+    const authResult = await verifyAndDeductCredits(req, 0); 
+    if ('error' in authResult) {
+        res.status(authResult.status).send(authResult.error);
+        return;
+    }
+
     const { image, prompt } = req.body;
 
     if (!image) {
@@ -71,6 +149,16 @@ export const generateImage = onRequest({
     secrets: [XAI_API_KEY]
 }, async (req, res) => {
     const { prompt, model, aspectRatio, resolution, image_url } = req.body;
+
+    // コスト判定: image_urlがある場合は編集(8)、ない場合は新規生成(4)
+    const cost = image_url ? 8 : 4;
+
+    // 認証とクレジットの減算
+    const authResult = await verifyAndDeductCredits(req, cost);
+    if ('error' in authResult) {
+        res.status(authResult.status).send(authResult.error);
+        return;
+    }
 
     if (!prompt) {
         res.status(400).send("Missing parameter: prompt");

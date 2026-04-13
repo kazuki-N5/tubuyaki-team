@@ -14,6 +14,10 @@ import 'package:tubuyaki/core/presentation/widgets/animated_background.dart';
 import 'package:tubuyaki/features/character/data/character_repository.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/core/ai/image_ai_service.dart';
+import 'package:tubuyaki/core/credit/credit_service.dart';
+import 'package:tubuyaki/features/auth/presentation/login_page.dart';
+import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class CharacterFormPage extends HookConsumerWidget {
   final Character? character;
@@ -126,6 +130,26 @@ class CharacterFormPage extends HookConsumerWidget {
     }
 
     void onStartGeneration() async {
+      // 1. 認証チェック
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        if (context.mounted) {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+        }
+        return;
+      }
+
+      // 2. クレジットチェック
+      final currentCredits = ref.read(creditServiceProvider).value ?? 0;
+      final requiredCredits = activeTabIndex.value == 0 ? 4 : 8;
+      
+      if (currentCredits < requiredCredits) {
+        if (context.mounted) {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const PurchasePage()));
+        }
+        return;
+      }
+
       if (promptController.text.isEmpty) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('見た目の説明を入力してください')));

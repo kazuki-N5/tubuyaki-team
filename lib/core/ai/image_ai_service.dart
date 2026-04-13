@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'ai_service.dart';
 
 part 'image_ai_service.g.dart';
@@ -67,9 +68,16 @@ $featuresText
     final url = Uri.parse('${config.cloudFunctionsBaseUrl}/analyzeImage');
 
     try {
+      // 認証トークンの取得
+      final user = FirebaseAuth.instance.currentUser;
+      final token = await user?.getIdToken();
+
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
         body: jsonEncode({
           'image': base64Image,
           'prompt': prompt,
@@ -108,9 +116,16 @@ $featuresText
     final url = Uri.parse('${config.cloudFunctionsBaseUrl}/generateImage');
 
     try {
+      // 認証トークンの取得
+      final user = FirebaseAuth.instance.currentUser;
+      final token = await user?.getIdToken();
+
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
         body: jsonEncode({
           'prompt': finalPrompt,
           if (model != null) 'model': model,
