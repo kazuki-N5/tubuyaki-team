@@ -227,9 +227,11 @@ class ChatPage extends HookConsumerWidget {
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
-                                child: SvgPicture.asset(
-                                  'assets/icons/piece.svg',
-                                ),
+                              child: Icon(
+                                Icons.auto_awesome,
+                                color: isDark ? Colors.white70 : Colors.black54,
+                                size: 22,
+                              ),
                               ),
                             ),
                           ),
