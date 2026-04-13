@@ -96,9 +96,9 @@ class ChatPage extends HookConsumerWidget {
 
     Widget buildBackgroundImage(Character character) {
       return Container(
-        color: Colors.black,
+        color: Colors.white,
         child: const Center(
-          child: Icon(Icons.person, size: 80, color: Colors.white24),
+          child: Icon(Icons.person, size: 80, color: Colors.black12),
         ),
       );
     }

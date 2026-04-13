@@ -39,12 +39,6 @@ class CustomCharactersNotifier extends _$CustomCharactersNotifier {
     final box = Hive.box('settingsBox');
     await box.put('customList', list);
     state = list; // UIに通知
-
-    // 現在のアクティブキャラが削除された場合はデフォルトに戻す
-    final activeChar = ref.read(characterRepositoryProvider);
-    if (activeChar.id == id) {
-      ref.read(characterRepositoryProvider.notifier).switchCharacter(Character.presets.first);
-    }
   }
 
   Future<void> updateIcon(String id, String iconPath) async {
@@ -55,12 +49,6 @@ class CustomCharactersNotifier extends _$CustomCharactersNotifier {
       final box = Hive.box('settingsBox');
       await box.put('customList', list);
       state = list; // UIに通知
-
-      // アクティブキャラならそちらも更新
-      final activeChar = ref.read(characterRepositoryProvider);
-      if (activeChar.id == id) {
-        ref.read(characterRepositoryProvider.notifier).switchCharacter(list[index]);
-      }
     }
   }
 }
