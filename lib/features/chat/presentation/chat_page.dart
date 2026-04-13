@@ -1,4 +1,3 @@
-//import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
@@ -8,6 +7,8 @@ import 'package:tubuyaki/core/ai/chat_ai_service.dart';
 
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:tubuyaki/core/ai/ai_service.dart';
+import 'package:tubuyaki/core/providers/settings_provider.dart';
 
 class ChatPage extends HookConsumerWidget {
   const ChatPage({super.key});
@@ -21,6 +22,8 @@ class ChatPage extends HookConsumerWidget {
     final isLoading = ref.watch(chatServiceProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isModelSelectorVisible = useState(false);
+    final selectedModel = ref.watch(chatModelProvider);
 
     void scrollToBottom() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -42,20 +45,15 @@ class ChatPage extends HookConsumerWidget {
       if (text.isNotEmpty && !chatLoading) {
         ref.read(chatRepositoryProvider.notifier).addMessage(text, true);
         textController.clear();
+        isModelSelectorVisible.value = false;
 
-        // 送信後、一番下にスクロール
         scrollToBottom();
-
-        // AI応答待ち
         await ref.read(chatServiceProvider.notifier).talkToAI(text);
-
-        // 応答後、また一番下にスクロール
         scrollToBottom();
       }
     }
 
     Widget buildBackgroundImage(Character character) {
-      // 開発中のため画像を表示しない
       return Container(
         color: Colors.black,
         child: const Center(
@@ -66,7 +64,7 @@ class ChatPage extends HookConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      resizeToAvoidBottomInset: false, // キーボード表示時に全体のサイズを変えない（背景画像を固定）
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: const Text(
           'AIとの会話',
@@ -79,7 +77,6 @@ class ChatPage extends HookConsumerWidget {
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
-          // 背景画像 (resizeToAvoidBottomInset: false によりリサイズされない)
           Positioned.fill(
             child: buildBackgroundImage(activeChar),
           ),
@@ -88,7 +85,7 @@ class ChatPage extends HookConsumerWidget {
               Expanded(
                 child: ListView.builder(
                   controller: scrollController,
-                  reverse: true, // メッセージを下の入力欄側から並べる（LINE/iMessage形式）
+                  reverse: true,
                   padding: const EdgeInsets.only(
                     left: 16,
                     right: 16,
@@ -97,21 +94,15 @@ class ChatPage extends HookConsumerWidget {
                   ),
                   itemCount: chatHistory.length + (isLoading ? 1 : 0),
                   itemBuilder: (context, index) {
-                    // AIが考え中かどうかのインジケータ
                     if (isLoading && index == 0) {
                       return Align(
                         alignment: Alignment.centerLeft,
                         child: Container(
-                          padding: const EdgeInsets.only(
-                            left: 12.0,
-                            bottom: 16,
-                          ),
+                          padding: const EdgeInsets.only(left: 12.0, bottom: 16),
                           child: Text(
                             '。。。',
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white38
-                                  : Colors.grey.shade600,
+                              color: isDark ? Colors.white38 : Colors.grey.shade600,
                               fontSize: 11,
                               fontStyle: FontStyle.italic,
                             ),
@@ -120,25 +111,18 @@ class ChatPage extends HookConsumerWidget {
                       );
                     }
 
-                    // メッセージのインデックス計算 (reverse: true のため逆順にアクセス)
                     final messageIndex = isLoading ? index - 1 : index;
                     if (messageIndex < 0 || messageIndex >= chatHistory.length) {
                       return const SizedBox.shrink();
                     }
 
-                    // 履歴を逆順に取得（リストの最後＝最新が一番下に来るように）
                     final message = chatHistory[chatHistory.length - 1 - messageIndex];
                     final isUser = message.isFromUser;
                     
                     return Align(
-                      alignment: isUser
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
+                      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         margin: const EdgeInsets.symmetric(vertical: 4),
                         constraints: BoxConstraints(
                           maxWidth: MediaQuery.of(context).size.width * 0.75,
@@ -155,22 +139,13 @@ class ChatPage extends HookConsumerWidget {
                             bottomLeft: Radius.circular(isUser ? 16 : 4),
                             bottomRight: Radius.circular(isUser ? 4 : 16),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(isDark ? 10 : 5),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                         ),
                         child: Text(
                           message.text,
                           style: TextStyle(
                             color: isUser
                                 ? (isDark ? Colors.black : Colors.white)
-                                : (isDark
-                                      ? Colors.white.withOpacity(0.9)
-                                      : Colors.black87),
+                                : (isDark ? Colors.white.withOpacity(0.9) : Colors.black87),
                             fontSize: 14,
                           ),
                         ),
@@ -180,84 +155,253 @@ class ChatPage extends HookConsumerWidget {
                 ),
               ),
 
-              // 下部の入力欄
+              // 下部の入力セクション
               Padding(
-                // キーボード表示時はその高さ分パディング + 広告バナー分(50)
-                // キーボード非表示時は 広告バナー分(50) + ボトムナビゲーション分(~80)
                 padding: EdgeInsets.only(
                   bottom: (MediaQuery.of(context).viewInsets.bottom + 8) > 110
                       ? (MediaQuery.of(context).viewInsets.bottom + 8)
                       : 110,
                 ),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: textController,
-                          style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black,
-                          ),
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: isDark
-                                ? const Color(0xFF252525)
-                                : Colors.white,
-                            hintText: '話しかける...',
-                            hintStyle: TextStyle(
-                              fontSize: 14,
-                              color: isDark ? Colors.white30 : Colors.black38,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // AIモデル選択パネル (画像を参考にした高級感のあるデザイン)
+                    if (isModelSelectorVisible.value)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF121212).withOpacity(0.9) : Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 20,
+                              offset: const Offset(0, -5),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 10,
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            _buildModelTile(
+                              context,
+                              ref,
+                              model: ChatModel.deepSeek,
+                              nickname: 'zeta',
+                              description: '日常の雑談や初めてのチャットにおすすめ',
+                              costText: '無料',
+                              icon: Icons.bolt,
+                              iconColor: Colors.orangeAccent,
+                              isVisible: isModelSelectorVisible,
                             ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(30),
-                              borderSide: isDark ? const BorderSide(color: Colors.white10) : BorderSide.none,
+                            _buildModelTile(
+                              context,
+                              ref,
+                              model: ChatModel.glm,
+                              nickname: 'koji',
+                              description: '卓越した記憶力で生み出す、圧倒的な没入感',
+                              costText: '1コイン/回',
+                              icon: Icons.auto_awesome,
+                              iconColor: Colors.blueAccent,
+                              isVisible: isModelSelectorVisible,
                             ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(30),
-                              borderSide: isDark ? const BorderSide(color: Colors.white10) : BorderSide.none,
+                            _buildModelTile(
+                              context,
+                              ref,
+                              model: ChatModel.gemini,
+                              nickname: 'luca',
+                              description: '細かな設定も逃さない、賢いストーリーテリング',
+                              costText: '1コイン/回',
+                              icon: Icons.lightbulb,
+                              iconColor: Colors.purpleAccent,
+                              isVisible: isModelSelectorVisible,
                             ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(30),
-                              borderSide: isDark ? const BorderSide(color: Colors.white24) : BorderSide.none,
-                            ),
-                          ),
-                          onSubmitted: (_) => sendMessage(),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      IconButton.filled(
-                        icon: const Icon(Icons.send),
-                        onPressed: isLoading ? null : sendMessage,
-                        style: IconButton.styleFrom(
-                          backgroundColor: isDark ? Colors.white : Colors.black,
-                          foregroundColor: isDark ? Colors.black : Colors.white,
-                          disabledBackgroundColor: Colors.grey,
-                        ),
+                    
+                    // メッセージ入力行
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      child: Row(
+                        children: [
+                          // モデル選択トグル
+                          GestureDetector(
+                            onTap: () => isModelSelectorVisible.value = !isModelSelectorVisible.value,
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF252525) : Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  if (isModelSelectorVisible.value)
+                                    BoxShadow(
+                                      color: Colors.blueAccent.withOpacity(0.4),
+                                      blurRadius: 10,
+                                    )
+                                ],
+                              ),
+                              child: Icon(
+                                isModelSelectorVisible.value ? Icons.close : Icons.auto_awesome_motion,
+                                color: isModelSelectorVisible.value ? Colors.blueAccent : (isDark ? Colors.white : Colors.black),
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: textController,
+                              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: isDark ? const Color(0xFF252525) : Colors.white,
+                                hintText: '話しかける...',
+                                hintStyle: TextStyle(
+                                  fontSize: 14,
+                                  color: isDark ? Colors.white30 : Colors.black38,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(30),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                              onSubmitted: (_) => sendMessage(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            icon: const Icon(Icons.send),
+                            onPressed: isLoading ? null : sendMessage,
+                            style: IconButton.styleFrom(
+                              backgroundColor: isDark ? Colors.white : Colors.black,
+                              foregroundColor: isDark ? Colors.black : Colors.white,
+                              fixedSize: const Size(48, 48),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          // --- デバッグ用履歴削除ボタン ---
+          // デバッグ用
           Positioned(
-            top: 100, // AppBarの下あたりに配置
+            top: 100,
             right: 16,
             child: FloatingActionButton.small(
-              backgroundColor: Colors.red.withOpacity(0.7),
-              child: const Icon(Icons.delete_forever, color: Colors.white),
-              onPressed: () {
-                ref.read(chatRepositoryProvider.notifier).clearHistory();
-              },
+              backgroundColor: Colors.red.withOpacity(0.5),
+              child: const Icon(Icons.delete_forever, color: Colors.white, size: 18),
+              onPressed: () => ref.read(chatRepositoryProvider.notifier).clearHistory(),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildModelTile(
+    BuildContext context,
+    WidgetRef ref, {
+    required ChatModel model,
+    required String nickname,
+    required String description,
+    required String costText,
+    required IconData icon,
+    required Color iconColor,
+    required ValueNotifier<bool> isVisible,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedModel = ref.watch(chatModelProvider);
+    final isSelected = selectedModel == model;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        onTap: () {
+          ref.read(chatModelProvider.notifier).setChatModel(model);
+          isVisible.value = false;
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? (isDark ? const Color(0xFF2D2D3A) : Colors.blue.withOpacity(0.08))
+                : (isDark ? Colors.transparent : Colors.transparent),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? (isDark ? const Color(0xFF7B61FF) : Colors.blueAccent)
+                  : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconColor.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nickname,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: isDark ? Colors.white : Colors.black,
+                        fontFamily: 'Georgia', // 少し情緒的なフォント
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.circle,
+                          size: 8,
+                          color: costText == '無料' ? Colors.greenAccent : Colors.amberAccent,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          costText,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white38 : Colors.black38,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                const Icon(Icons.check_rounded, color: Colors.white, size: 24),
+            ],
+          ),
+        ),
       ),
     );
   }
