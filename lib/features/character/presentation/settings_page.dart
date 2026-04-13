@@ -535,41 +535,36 @@ class SettingsPage extends HookConsumerWidget {
               children: [
                 _buildSettingsTile(
                   context,
-                  icon: Icons.brightness_6,
+                  icon: Icons.palette_outlined,
                   title: 'テーマ設定',
-                  trailing: Theme(
-                    data: Theme.of(context).copyWith(
-                      canvasColor: isDark
-                          ? const Color(0xFF1E1E1E)
-                          : Colors.white,
+                  trailing: Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.black26 : Colors.black.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: DropdownButton<ThemeMode>(
-                      value: themeMode,
-                      underline: const SizedBox(),
-                      style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87,
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: ThemeMode.system,
-                          child: Text('システム'),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _ThemeOption(
+                          icon: Icons.brightness_auto_outlined,
+                          isSelected: themeMode == ThemeMode.system,
+                          onTap: () => ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.system),
+                          isDark: isDark,
                         ),
-                        DropdownMenuItem(
-                          value: ThemeMode.light,
-                          child: Text('ライト'),
+                        _ThemeOption(
+                          icon: Icons.light_mode_outlined,
+                          isSelected: themeMode == ThemeMode.light,
+                          onTap: () => ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.light),
+                          isDark: isDark,
                         ),
-                        DropdownMenuItem(
-                          value: ThemeMode.dark,
-                          child: Text('ダーク'),
+                        _ThemeOption(
+                          icon: Icons.dark_mode_outlined,
+                          isSelected: themeMode == ThemeMode.dark,
+                          onTap: () => ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.dark),
+                          isDark: isDark,
                         ),
                       ],
-                      onChanged: (mode) {
-                        if (mode != null) {
-                          ref
-                              .read(themeModeProvider.notifier)
-                              .setThemeMode(mode);
-                        }
-                      },
                     ),
                   ),
                 ),
@@ -587,25 +582,26 @@ class SettingsPage extends HookConsumerWidget {
                     activeColor: isDark ? Colors.white : Colors.black,
                   ),
                 ),
-                if (notifSettings.isEnabled) ...[
-                  const Divider(height: 1),
-                  _buildSettingsTile(
-                    context,
-                    icon: Icons.access_time,
-                    title: '日記作成時刻',
-                    trailing: Text(
-                      '${notifSettings.summaryTime.hour.toString().padLeft(2, '0')}:${notifSettings.summaryTime.minute.toString().padLeft(2, '0')}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black,
-                      ),
-                    ),
-                    onTap: () => _showTimePicker(
-                      context,
-                      ref,
-                      notifSettings.summaryTime,
+                const Divider(height: 1),
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.access_time,
+                  title: '日記作成時刻',
+                  trailing: Text(
+                    '${notifSettings.summaryTime.hour.toString().padLeft(2, '0')}:${notifSettings.summaryTime.minute.toString().padLeft(2, '0')}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black,
                     ),
                   ),
+                  onTap: () => _showTimePicker(
+                    context,
+                    ref,
+                    notifSettings.summaryTime,
+                  ),
+                ),
+                if (notifSettings.isEnabled) ...[
+
                 ],
               ],
             ),
@@ -945,6 +941,43 @@ class _FeedbackSheet extends HookConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final bool isDark;
+
+  const _ThemeOption({
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? Colors.white : Colors.black)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          icon,
+          size: 18,
+          color: isSelected
+              ? (isDark ? Colors.black : Colors.white)
+              : (isDark ? Colors.white38 : Colors.black38),
         ),
       ),
     );
