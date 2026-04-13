@@ -29,10 +29,16 @@ import 'features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/core/presentation/widgets/admob_banner_ad.dart';
 
+import 'package:tubuyaki/core/services/notification_service.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  
+  // 通知サービスの初期化
+  final notifService = NotificationService();
+  await notifService.init();
 
   // エミュレーターの設定 (デバッグモード時のみ)
   if (kDebugMode) {

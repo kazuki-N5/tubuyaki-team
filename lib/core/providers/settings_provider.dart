@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../ai/ai_service.dart';
+import '../services/notification_service.dart';
 
 // テーマ設定のプロバイダー
 final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
@@ -53,7 +54,7 @@ class ChatModelNotifier extends StateNotifier<ChatModel> {
 
 // 通知設定（ふり返り時間など）のプロバイダー
 final notificationSettingsProvider = StateNotifierProvider<NotificationSettingsNotifier, NotificationSettings>((ref) {
-  return NotificationSettingsNotifier();
+  return NotificationSettingsNotifier(ref);
 });
 
 class NotificationSettings {
@@ -71,7 +72,9 @@ class NotificationSettings {
 }
 
 class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
-  NotificationSettingsNotifier()
+  final Ref _ref;
+
+  NotificationSettingsNotifier(this._ref)
       : super(NotificationSettings(
           isEnabled: true,
           summaryTime: const TimeOfDay(hour: 22, minute: 0),
@@ -89,11 +92,15 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
       isEnabled: isEnabled,
       summaryTime: TimeOfDay(hour: hour, minute: minute),
     );
+
+    // 初期読み込み時にも通知を更新
+    _updateNotification();
   }
 
   void setEnabled(bool value) {
     state = state.copyWith(isEnabled: value);
     Hive.box('appSettingsBox').put('notifEnabled', value);
+    _updateNotification();
   }
 
   void setSummaryTime(TimeOfDay time) {
@@ -101,5 +108,16 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
     final box = Hive.box('appSettingsBox');
     box.put('notifHour', time.hour);
     box.put('notifMinute', time.minute);
+    _updateNotification();
+  }
+
+  void _updateNotification() {
+    final service = _ref.read(notificationServiceProvider);
+    if (state.isEnabled) {
+      service.requestPermissions();
+      service.scheduleDailySummary(state.summaryTime);
+    } else {
+      service.cancelAll();
+    }
   }
 }
