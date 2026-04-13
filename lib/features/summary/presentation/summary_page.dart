@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:tubuyaki/core/ai/summary_ai_service.dart';
+import 'package:tubuyaki/core/providers/settings_provider.dart';
 import '../data/summary_repository.dart';
 import '../domain/daily_summary.dart';
 
@@ -114,7 +115,15 @@ class SummaryPage extends HookConsumerWidget {
     bool isLoading,
     bool isDark,
   ) {
-    const isAllowed = true;
+    final settings = ref.watch(notificationSettingsProvider);
+    final now = DateTime.now();
+    final summaryTime = settings.summaryTime;
+    
+    // 指定時間以降か、または既に日記が存在する場合（このブランチはnullの場合なので以降のみチェック）
+    final isAllowed = now.hour > summaryTime.hour || 
+                     (now.hour == summaryTime.hour && now.minute >= summaryTime.minute);
+                     
+    final timeStr = '${summaryTime.hour.toString().padLeft(2, '0')}:${summaryTime.minute.toString().padLeft(2, '0')}';
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -124,9 +133,9 @@ class SummaryPage extends HookConsumerWidget {
           color: (isDark ? Colors.white : Colors.black).withOpacity(0.2),
         ),
         const SizedBox(height: 24),
-        Text('今日一日のつぶやきを日記にしませんか？', 
+        Text(isAllowed ? '今日一日のつぶやきを日記にしませんか？' : 'ふりかえりの予定時刻（$timeStr）になると\n日記を作成できるようになります', 
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: isDark ? Colors.white70 : Colors.black54)),
+          style: TextStyle(fontSize: 16, height: 1.5, color: isDark ? Colors.white70 : Colors.black54)),
         const SizedBox(height: 32),
         Opacity(
           opacity: (isAllowed && !isLoading) ? 1.0 : 0.4,
@@ -140,8 +149,8 @@ class SummaryPage extends HookConsumerWidget {
                 );
               }
             } : null,
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('日記を作成する'),
+            icon: Icon(isAllowed ? Icons.auto_awesome : Icons.lock_outline),
+            label: Text(isAllowed ? '日記を作成する' : '$timeStr に作成可能'),
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark ? Colors.white : Colors.black,
               foregroundColor: isDark ? Colors.black : Colors.white,

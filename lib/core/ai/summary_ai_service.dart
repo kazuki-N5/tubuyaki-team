@@ -69,7 +69,7 @@ $mutterList
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'engine': ref.read(chatModelProvider).name,
+          'engine': ChatModel.deepSeek.name,
           'modelName': config.modelName,
           'prompt': prompt,
         }),

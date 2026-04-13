@@ -89,7 +89,30 @@ class ChatPage extends HookConsumerWidget {
         isModelSelectorVisible.value = false;
 
         scrollToBottom();
-        await ref.read(chatServiceProvider.notifier).talkToAI(text);
+        try {
+          await ref.read(chatServiceProvider.notifier).talkToAI(text);
+        } catch (e) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text(
+                  'エラーが発生しました\n時間をおいてお試しください',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.4),
+                ),
+                backgroundColor: isDark ? Colors.blueGrey[900]?.withOpacity(0.9) : Colors.blueGrey[600],
+                duration: const Duration(milliseconds: 2000),
+                behavior: SnackBarBehavior.floating,
+                margin: EdgeInsets.only(
+                  bottom: MediaQuery.of(context).size.height * 0.4,
+                  left: 60,
+                  right: 60,
+                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            );
+          }
+        }
         scrollToBottom();
       }
     }
@@ -302,7 +325,6 @@ class _ModelBottomSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final selectedModel = ref.watch(chatModelProvider);
     final credits = ref.watch(creditServiceProvider).value ?? 0;
 
     return Container(
