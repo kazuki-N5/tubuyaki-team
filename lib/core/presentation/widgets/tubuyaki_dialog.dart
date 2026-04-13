@@ -8,6 +8,7 @@ class TubuyakiDialog extends StatelessWidget {
   final String cancelLabel;
   final VoidCallback onConfirm;
   final Color? confirmColor;
+  final VoidCallback? onCancel;
   final IconData? icon;
 
   const TubuyakiDialog({
@@ -17,6 +18,7 @@ class TubuyakiDialog extends StatelessWidget {
     required this.confirmLabel,
     required this.onConfirm,
     this.cancelLabel = 'キャンセル',
+    this.onCancel,
     this.confirmColor,
     this.icon,
   });
@@ -28,6 +30,7 @@ class TubuyakiDialog extends StatelessWidget {
     required String confirmLabel,
     String cancelLabel = 'キャンセル',
     required VoidCallback onConfirm,
+    VoidCallback? onCancel,
     Color? confirmColor,
     IconData? icon,
   }) {
@@ -48,6 +51,7 @@ class TubuyakiDialog extends StatelessWidget {
               confirmLabel: confirmLabel,
               cancelLabel: cancelLabel,
               onConfirm: onConfirm,
+              onCancel: onCancel,
               confirmColor: confirmColor,
               icon: icon,
             ),
@@ -131,7 +135,13 @@ class TubuyakiDialog extends StatelessWidget {
                     children: [
                       Expanded(
                         child: TextButton(
-                          onPressed: () => Navigator.pop(context, false),
+                          onPressed: () {
+                            if (onCancel != null) {
+                              onCancel!();
+                            } else {
+                              Navigator.pop(context, false);
+                            }
+                          },
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 18),
                             shape: RoundedRectangleBorder(
