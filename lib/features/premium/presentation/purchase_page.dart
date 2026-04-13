@@ -12,58 +12,55 @@ class PurchasePage extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          const AnimatedBackground(),
-          SafeArea(
-            child: Column(
-              children: [
-                _buildAppBar(context),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                    children: [
-                      _buildBalanceCard(context, credits, isDark),
-                      const SizedBox(height: 48),
-                      Text(
-                        'クレジットをチャージ',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
-                        ),
+      body: AnimatedBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildAppBar(context),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                  children: [
+                    _buildBalanceCard(context, credits, isDark),
+                    const SizedBox(height: 48),
+                    Text(
+                      'クレジットをチャージ',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : Colors.black87,
                       ),
-                      const SizedBox(height: 16),
-                      _buildPurchaseItem(
-                        context,
-                        title: '100 クレジット',
-                        price: '¥500',
-                        onTap: () {
-                          // TODO: 実装
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('課金機能は開発中です')),
-                          );
-                        },
-                      ),
-                      _buildPurchaseItem(
-                        context,
-                        title: '300 クレジット',
-                        price: '¥1,200',
-                        onTap: () {},
-                      ),
-                      _buildPurchaseItem(
-                        context,
-                        title: '1,000 クレジット',
-                        price: '¥3,000',
-                        onTap: () {},
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 16),
+                    _buildPurchaseItem(
+                      context,
+                      title: '100 クレジット',
+                      price: '¥500',
+                      onTap: () {
+                        // TODO: 実装
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('課金機能は開発中です')),
+                        );
+                      },
+                    ),
+                    _buildPurchaseItem(
+                      context,
+                      title: '300 クレジット',
+                      price: '¥1,200',
+                      onTap: () {},
+                    ),
+                    _buildPurchaseItem(
+                      context,
+                      title: '1,000 クレジット',
+                      price: '¥3,000',
+                      onTap: () {},
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

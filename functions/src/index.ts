@@ -1,9 +1,9 @@
 import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 import OpenAI from "openai";
 import { defineSecret } from "firebase-functions/params";
-import { onUserCreated } from "firebase-functions/v2/identity";
+import { onUserCreated } from "firebase-functions/v2/auth";
 import * as admin from "firebase-admin";
 
 if (admin.apps.length === 0) {
