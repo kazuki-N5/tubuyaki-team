@@ -140,10 +140,13 @@ class CharacterFormPage extends HookConsumerWidget {
       }
 
       // 2. クレジットチェック
-      final currentCredits = ref.read(creditServiceProvider).value ?? 0;
+      final creditAsync = ref.read(creditServiceProvider);
+      final currentCredits = creditAsync.value ?? 0;
       final requiredCredits = activeTabIndex.value == 0 ? 4 : 8;
       
-      if (currentCredits < requiredCredits) {
+      // 読み込み中であっても「過去に30枚と分かっている」なら、0として扱わず、
+      // 完全にエラーかつデータなしの場合のみ購入ページへ飛ばす
+      if (currentCredits < requiredCredits && !creditAsync.isLoading) {
         if (context.mounted) {
           Navigator.push(context, MaterialPageRoute(builder: (_) => const PurchasePage()));
         }

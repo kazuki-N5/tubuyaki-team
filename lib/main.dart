@@ -18,6 +18,7 @@ import 'package:tubuyaki/features/mutter/domain/mutter.dart';
 import 'package:tubuyaki/features/chat/domain/chat_message.dart';
 import 'package:tubuyaki/features/character/domain/character.dart';
 import 'package:tubuyaki/features/summary/domain/daily_summary.dart';
+import 'package:tubuyaki/core/credit/credit_service.dart';
 
 import 'features/mutter/presentation/recording_page.dart';
 import 'features/chat/presentation/chat_page.dart';
@@ -76,6 +77,8 @@ class TubuyakiApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    // クレジットの監視をここで開始（バックグラウンド動作）
+    ref.watch(creditServiceProvider);
 
     return MaterialApp(
       title: 'tubuyaki',
