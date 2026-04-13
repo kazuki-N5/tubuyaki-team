@@ -10,6 +10,8 @@ import 'package:tubuyaki/features/character/presentation/character_form_page.dar
 import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 import 'package:tubuyaki/features/auth/application/auth_notifier.dart';
 import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
+import 'package:tubuyaki/core/credit/credit_service.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class SettingsPage extends HookConsumerWidget {
   const SettingsPage({super.key});
@@ -125,45 +127,58 @@ class SettingsPage extends HookConsumerWidget {
                                         const SizedBox(height: 8),
                                         Row(
                                           children: [
-                                            // コイン表示
-                                            const Icon(
-                                              Icons.monetization_on_rounded,
-                                              size: 24,
-                                              color: Colors.amber,
+                                            // ピース表示
+                                            SvgPicture.asset(
+                                              'assets/icons/piece.svg',
+                                              width: 24,
+                                              height: 24,
                                             ),
                                             const SizedBox(width: 8),
-                                            Text(
-                                              '300',
-                                              style: TextStyle(
-                                                fontSize: 22,
-                                                fontWeight: FontWeight.w900,
-                                                color: isDark
-                                                    ? Colors.amber.shade200
-                                                    : Colors.amber.shade800,
-                                                fontFamily: 'monospace',
-                                              ),
+                                            Consumer(
+                                              builder: (context, ref, _) {
+                                                final credits = ref.watch(creditServiceProvider).value ?? 0;
+                                                return Text(
+                                                  '$credits',
+                                                  style: TextStyle(
+                                                    fontSize: 22,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: isDark
+                                                        ? Colors.amber.shade200
+                                                        : Colors.amber.shade800,
+                                                    fontFamily: 'monospace',
+                                                  ),
+                                                );
+                                              },
                                             ),
                                             const Spacer(),
                                             // チャージ
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 16,
-                                                vertical: 6,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: Colors.blue.withValues(alpha: 0.15),
-                                                borderRadius: BorderRadius.circular(30),
-                                                border: Border.all(
-                                                  color: Colors.blue.withValues(alpha: 0.3),
-                                                  width: 1.5,
+                                            GestureDetector(
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(builder: (context) => const PurchasePage()),
+                                                );
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 16,
+                                                  vertical: 6,
                                                 ),
-                                              ),
-                                              child: const Text(
-                                                'チャージ',
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w900,
-                                                  color: Colors.blue,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.blue.withValues(alpha: 0.15),
+                                                  borderRadius: BorderRadius.circular(30),
+                                                  border: Border.all(
+                                                    color: Colors.blue.withValues(alpha: 0.3),
+                                                    width: 1.5,
+                                                  ),
+                                                ),
+                                                child: const Text(
+                                                  'チャージ',
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: Colors.blue,
+                                                  ),
                                                 ),
                                               ),
                                             ),

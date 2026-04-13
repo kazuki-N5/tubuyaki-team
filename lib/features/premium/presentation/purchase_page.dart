@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tubuyaki/core/presentation/widgets/animated_background.dart';
 import 'package:tubuyaki/core/credit/credit_service.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class PurchasePage extends ConsumerWidget {
   const PurchasePage({super.key});
@@ -24,7 +25,7 @@ class PurchasePage extends ConsumerWidget {
                     _buildBalanceCard(context, credits, isDark),
                     const SizedBox(height: 48),
                     Text(
-                      'クレジットをチャージ',
+                      'ピースをチャージ',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -34,7 +35,7 @@ class PurchasePage extends ConsumerWidget {
                     const SizedBox(height: 16),
                     _buildPurchaseItem(
                       context,
-                      title: '100 クレジット',
+                      title: '100 ピース',
                       price: '¥500',
                       onTap: () {
                         // TODO: 実装
@@ -45,13 +46,13 @@ class PurchasePage extends ConsumerWidget {
                     ),
                     _buildPurchaseItem(
                       context,
-                      title: '300 クレジット',
+                      title: '300 ピース',
                       price: '¥1,200',
                       onTap: () {},
                     ),
                     _buildPurchaseItem(
                       context,
-                      title: '1,000 クレジット',
+                      title: '1,000 ピース',
                       price: '¥3,000',
                       onTap: () {},
                     ),
@@ -76,7 +77,7 @@ class PurchasePage extends ConsumerWidget {
           ),
           const Spacer(),
           const Text(
-            'クレジット管理',
+            'ピース管理',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const Spacer(),
@@ -105,14 +106,18 @@ class PurchasePage extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.stars_rounded, color: Colors.amber, size: 32),
-              const SizedBox(width: 8),
+              SvgPicture.asset(
+                'assets/icons/piece.svg',
+                width: 32,
+                height: 32,
+              ),
+              const SizedBox(width: 12),
               Text(
                 '$credits',
                 style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
               ),
               const SizedBox(width: 8),
-              const Text('枚', style: TextStyle(fontSize: 16, height: 2.5)),
+              const Text('ピース', style: TextStyle(fontSize: 16, height: 2.5)),
             ],
           ),
         ],

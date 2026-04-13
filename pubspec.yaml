@@ -91,6 +91,7 @@ flutter:
     - assets/oneesann.png
     - assets/kodomo.png
     - assets/google_logo.svg
+    - assets/icons/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -139,14 +139,14 @@ class CharacterFormPage extends HookConsumerWidget {
         return;
       }
 
-      // 2. クレジットチェック
+      // 2. ピースチェック
       final creditAsync = ref.read(creditServiceProvider);
-      final currentCredits = creditAsync.value ?? 0;
-      final requiredCredits = activeTabIndex.value == 0 ? 4 : 8;
+      final currentPieces = creditAsync.value ?? 0;
+      final requiredPieces = activeTabIndex.value == 0 ? 4 : 8;
       
-      // 読み込み中であっても「過去に30枚と分かっている」なら、0として扱わず、
+      // ピース情報がまだ読み込まれていない場合は、安全のため0として扱わず、
       // 完全にエラーかつデータなしの場合のみ購入ページへ飛ばす
-      if (currentCredits < requiredCredits && !creditAsync.isLoading) {
+      if (currentPieces < requiredPieces && !creditAsync.isLoading) {
         if (context.mounted) {
           Navigator.push(context, MaterialPageRoute(builder: (_) => const PurchasePage()));
         }
@@ -838,7 +838,7 @@ class CharacterFormPage extends HookConsumerWidget {
           ),
           const SizedBox(height: 32),
           _buildStartGenerationButton(context, isDark,
-              onStartGeneration: onStartGeneration),
+              onStartGeneration: onStartGeneration, isEditMode: true),
           const SizedBox(height: 32),
         ],
       ),
@@ -945,7 +945,7 @@ class CharacterFormPage extends HookConsumerWidget {
           ),
           const SizedBox(height: 32),
           _buildStartGenerationButton(context, isDark,
-              onStartGeneration: onStartGeneration),
+              onStartGeneration: onStartGeneration, isEditMode: false),
           const SizedBox(height: 32),
         ],
       ),
@@ -1037,16 +1037,13 @@ class CharacterFormPage extends HookConsumerWidget {
     BuildContext context,
     bool isDark, {
     required VoidCallback onStartGeneration,
+    required bool isEditMode,
   }) {
+    final cost = isEditMode ? 8 : 4;
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton.icon(
+      child: ElevatedButton(
         onPressed: onStartGeneration,
-        icon: const Icon(Icons.brush, size: 18),
-        label: const Text(
-          '画像を生成する',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-        ),
         style: ElevatedButton.styleFrom(
           backgroundColor: isDark ? Colors.white : Colors.black,
           foregroundColor: isDark ? Colors.black : Colors.white,
@@ -1055,6 +1052,47 @@ class CharacterFormPage extends HookConsumerWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           elevation: 0,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.brush, size: 18),
+            const SizedBox(width: 8),
+            const Text(
+              '画像を生成する',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.black.withOpacity(0.1) : Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isDark ? Colors.black12 : Colors.white24,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$cost',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.black87 : Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  SvgPicture.asset(
+                    'assets/icons/piece.svg',
+                    width: 14,
+                    height: 14,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

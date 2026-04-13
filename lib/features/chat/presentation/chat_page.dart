@@ -11,6 +11,7 @@ import 'package:tubuyaki/core/ai/ai_service.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
 import 'package:tubuyaki/core/credit/credit_service.dart';
 import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class ChatPage extends HookConsumerWidget {
   const ChatPage({super.key});
@@ -53,8 +54,8 @@ class ChatPage extends HookConsumerWidget {
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-            title: const Text('コインが足りません'),
-            content: const Text('このモデル（luca / koji）を利用するには1コイン必要です。'),
+            title: const Text('ピースが足りません'),
+            content: const Text('このモデル（luca / koji）を利用するには1ピース必要です。'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -72,7 +73,7 @@ class ChatPage extends HookConsumerWidget {
                   backgroundColor: Colors.blueAccent,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('コインを追加する'),
+                child: const Text('ピースを追加する'),
               ),
             ],
           ),
@@ -243,7 +244,7 @@ class ChatPage extends HookConsumerWidget {
                               model: ChatModel.glm,
                               nickname: 'koji',
                               description: '圧倒的な没入感',
-                              costText: '1コイン/回',
+                              costText: '1ピース/回',
                               icon: Icons.auto_awesome,
                               iconColor: Colors.blueAccent,
                               isVisible: isModelSelectorVisible,
@@ -254,7 +255,7 @@ class ChatPage extends HookConsumerWidget {
                               model: ChatModel.gemini,
                               nickname: 'luca',
                               description: '賢いストーリーテリング',
-                              costText: '1コイン/回',
+                              costText: '1ピース/回',
                               icon: Icons.lightbulb,
                               iconColor: Colors.purpleAccent,
                               isVisible: isModelSelectorVisible,
@@ -402,7 +403,14 @@ class ChatPage extends HookConsumerWidget {
                             color: isDark ? Colors.white : Colors.black,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
+                        if (costText != '無料')
+                          SvgPicture.asset(
+                            'assets/icons/piece.svg',
+                            width: 12,
+                            height: 12,
+                          ),
+                        const SizedBox(width: 4),
                         Text(
                           costText,
                           style: TextStyle(
