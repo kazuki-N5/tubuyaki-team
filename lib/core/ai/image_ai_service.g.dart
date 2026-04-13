@@ -6,7 +6,7 @@ part of 'image_ai_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$imageAiServiceHash() => r'1550dd0b2bf5cef22f630e16535e84fbec5bad0e';
+String _$imageAiServiceHash() => r'727002904abb4eb2d8bbe6cae4d197d2c0cdd04d';
 
 /// See also [ImageAiService].
 @ProviderFor(ImageAiService)

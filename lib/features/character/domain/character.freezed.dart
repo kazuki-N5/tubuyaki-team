@@ -37,8 +37,6 @@ mixin _$Character {
   String? get iconPath => throw _privateConstructorUsedError;
   @HiveField(7)
   String? get relationship => throw _privateConstructorUsedError;
-  @HiveField(8)
-  List<String>? get tags => throw _privateConstructorUsedError;
 
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
   @JsonKey(ignore: true)
@@ -59,8 +57,7 @@ abstract class $CharacterCopyWith<$Res> {
       @HiveField(4) String type,
       @HiveField(5) String? imageAssetPath,
       @HiveField(6) String? iconPath,
-      @HiveField(7) String? relationship,
-      @HiveField(8) List<String>? tags});
+      @HiveField(7) String? relationship});
 }
 
 /// @nodoc
@@ -84,7 +81,6 @@ class _$CharacterCopyWithImpl<$Res, $Val extends Character>
     Object? imageAssetPath = freezed,
     Object? iconPath = freezed,
     Object? relationship = freezed,
-    Object? tags = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -119,10 +115,6 @@ class _$CharacterCopyWithImpl<$Res, $Val extends Character>
           ? _value.relationship
           : relationship // ignore: cast_nullable_to_non_nullable
               as String?,
-      tags: freezed == tags
-          ? _value.tags
-          : tags // ignore: cast_nullable_to_non_nullable
-              as List<String>?,
     ) as $Val);
   }
 }
@@ -143,8 +135,7 @@ abstract class _$$CharacterImplCopyWith<$Res>
       @HiveField(4) String type,
       @HiveField(5) String? imageAssetPath,
       @HiveField(6) String? iconPath,
-      @HiveField(7) String? relationship,
-      @HiveField(8) List<String>? tags});
+      @HiveField(7) String? relationship});
 }
 
 /// @nodoc
@@ -166,7 +157,6 @@ class __$$CharacterImplCopyWithImpl<$Res>
     Object? imageAssetPath = freezed,
     Object? iconPath = freezed,
     Object? relationship = freezed,
-    Object? tags = freezed,
   }) {
     return _then(_$CharacterImpl(
       id: null == id
@@ -201,10 +191,6 @@ class __$$CharacterImplCopyWithImpl<$Res>
           ? _value.relationship
           : relationship // ignore: cast_nullable_to_non_nullable
               as String?,
-      tags: freezed == tags
-          ? _value._tags
-          : tags // ignore: cast_nullable_to_non_nullable
-              as List<String>?,
     ));
   }
 }
@@ -221,9 +207,7 @@ class _$CharacterImpl implements _Character {
       @HiveField(4) required this.type,
       @HiveField(5) this.imageAssetPath,
       @HiveField(6) this.iconPath,
-      @HiveField(7) this.relationship,
-      @HiveField(8) final List<String>? tags})
-      : _tags = tags;
+      @HiveField(7) this.relationship});
 
   factory _$CharacterImpl.fromJson(Map<String, dynamic> json) =>
       _$$CharacterImplFromJson(json);
@@ -253,20 +237,10 @@ class _$CharacterImpl implements _Character {
   @override
   @HiveField(7)
   final String? relationship;
-  final List<String>? _tags;
-  @override
-  @HiveField(8)
-  List<String>? get tags {
-    final value = _tags;
-    if (value == null) return null;
-    if (_tags is EqualUnmodifiableListView) return _tags;
-    // ignore: implicit_dynamic_type
-    return EqualUnmodifiableListView(value);
-  }
 
   @override
   String toString() {
-    return 'Character(id: $id, name: $name, tone: $tone, personality: $personality, type: $type, imageAssetPath: $imageAssetPath, iconPath: $iconPath, relationship: $relationship, tags: $tags)';
+    return 'Character(id: $id, name: $name, tone: $tone, personality: $personality, type: $type, imageAssetPath: $imageAssetPath, iconPath: $iconPath, relationship: $relationship)';
   }
 
   @override
@@ -285,23 +259,13 @@ class _$CharacterImpl implements _Character {
             (identical(other.iconPath, iconPath) ||
                 other.iconPath == iconPath) &&
             (identical(other.relationship, relationship) ||
-                other.relationship == relationship) &&
-            const DeepCollectionEquality().equals(other._tags, _tags));
+                other.relationship == relationship));
   }
 
   @JsonKey(ignore: true)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      name,
-      tone,
-      personality,
-      type,
-      imageAssetPath,
-      iconPath,
-      relationship,
-      const DeepCollectionEquality().hash(_tags));
+  int get hashCode => Object.hash(runtimeType, id, name, tone, personality,
+      type, imageAssetPath, iconPath, relationship);
 
   @JsonKey(ignore: true)
   @override
@@ -326,8 +290,7 @@ abstract class _Character implements Character {
       @HiveField(4) required final String type,
       @HiveField(5) final String? imageAssetPath,
       @HiveField(6) final String? iconPath,
-      @HiveField(7) final String? relationship,
-      @HiveField(8) final List<String>? tags}) = _$CharacterImpl;
+      @HiveField(7) final String? relationship}) = _$CharacterImpl;
 
   factory _Character.fromJson(Map<String, dynamic> json) =
       _$CharacterImpl.fromJson;
@@ -356,9 +319,6 @@ abstract class _Character implements Character {
   @override
   @HiveField(7)
   String? get relationship;
-  @override
-  @HiveField(8)
-  List<String>? get tags;
   @override
   @JsonKey(ignore: true)
   _$$CharacterImplCopyWith<_$CharacterImpl> get copyWith =>

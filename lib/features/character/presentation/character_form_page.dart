@@ -31,7 +31,7 @@ class CharacterFormPage extends HookConsumerWidget {
 
     final selectedRelationship = useState('友達');
     final selectedTone = useState('丁寧・敬語');
-    final selectedPersonalityTags = useState<List<String>>([]);
+
 
     final finalImagePath = useState<String?>(null); // cropped icon path
     final sourceOriginalPath = useState<String?>(null); // original image path
@@ -54,7 +54,7 @@ class CharacterFormPage extends HookConsumerWidget {
         selectedRelationship.value = char.relationship ?? '友達';
         selectedTone.value = char.tone;
         freeDescriptionController.text = char.personality;
-        selectedPersonalityTags.value = List.from(char.tags ?? []);
+
         finalImagePath.value = char.iconPath;
         sourceOriginalPath.value = char.imageAssetPath;
         isLocalFile.value =
@@ -92,12 +92,17 @@ class CharacterFormPage extends HookConsumerWidget {
       '天然',
     ];
 
-    void onToggleTag(String tag) {
-      if (selectedPersonalityTags.value.contains(tag)) {
-        selectedPersonalityTags.value =
-            selectedPersonalityTags.value.where((t) => t != tag).toList();
+    void onAddTag(String tag) {
+      final currentText = freeDescriptionController.text;
+      if (currentText.isEmpty) {
+        freeDescriptionController.text = tag;
       } else {
-        selectedPersonalityTags.value = [...selectedPersonalityTags.value, tag];
+        // すでに内容がある場合は、カンマやスペースで区切って追記
+        if (currentText.endsWith(' ') || currentText.endsWith('、') || currentText.endsWith('。')) {
+          freeDescriptionController.text = '$currentText$tag';
+        } else {
+          freeDescriptionController.text = '$currentText、$tag';
+        }
       }
     }
 
@@ -271,7 +276,6 @@ class CharacterFormPage extends HookConsumerWidget {
         imageAssetPath: sourceOriginalPath.value ?? finalImageAssetPath.value,
         iconPath: finalImagePath.value,
         relationship: selectedRelationship.value,
-        tags: selectedPersonalityTags.value,
       );
 
       await ref.read(customCharactersNotifierProvider.notifier).save(char);
@@ -444,29 +448,6 @@ class CharacterFormPage extends HookConsumerWidget {
                     (val) => selectedRelationship.value = val!,
                   ),
                   const SizedBox(height: 24),
-                  _buildSectionTitle(context, '性格タグ'),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: personalityTags.map((tag) {
-                      final isSelected =
-                          selectedPersonalityTags.value.contains(tag);
-                      return ChoiceChip(
-                        label: Text(tag),
-                        selected: isSelected,
-                        onSelected: (_) => onToggleTag(tag),
-                        selectedColor: isDark ? Colors.white24 : Colors.black12,
-                        labelStyle: TextStyle(
-                          color: isSelected
-                              ? (isDark ? Colors.white : Colors.black)
-                              : (isDark ? Colors.white38 : Colors.black45),
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                      );
-                    }).toList(),
-                  ),
                   const SizedBox(height: 24),
                   _buildSectionTitle(context, '口調のプリセット'),
                   _buildDropdown(
@@ -482,6 +463,23 @@ class CharacterFormPage extends HookConsumerWidget {
                     freeDescriptionController,
                     '例: たまに語尾に「〜だぞ」とつける。',
                     maxLines: 2,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: personalityTags.map((tag) {
+                      return ActionChip(
+                        label: Text(tag),
+                        onPressed: () => onAddTag(tag),
+                        backgroundColor: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
+                        labelStyle: TextStyle(
+                          color: isDark ? Colors.white70 : Colors.black87,
+                          fontSize: 12,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 32),
                   SizedBox(
