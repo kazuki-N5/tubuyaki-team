@@ -230,6 +230,16 @@ export const chat = onRequest({
         return;
     }
 
+    // コスト判定: deepseekは無料、それ以外(gemini, glm)は1クレジット
+    const cost = (engine === "gemini" || engine === "glm") ? 1 : 0;
+
+    // 認証とクレジットの減算
+    const authResult = await verifyAndDeductCredits(req, cost);
+    if ('error' in authResult) {
+        res.status(authResult.status).send(authResult.error);
+        return;
+    }
+
     try {
         if (engine === "gemini") {
             const key = GEMINI_API_KEY.value();

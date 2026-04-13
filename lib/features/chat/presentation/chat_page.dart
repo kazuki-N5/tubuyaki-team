@@ -9,6 +9,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tubuyaki/core/ai/ai_service.dart';
 import 'package:tubuyaki/core/providers/settings_provider.dart';
+import 'package:tubuyaki/core/credit/credit_service.dart';
+import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
 
 class ChatPage extends HookConsumerWidget {
   const ChatPage({super.key});
@@ -23,6 +25,8 @@ class ChatPage extends HookConsumerWidget {
     final activeChar = ref.watch(characterRepositoryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isModelSelectorVisible = useState(false);
+    final selectedModel = ref.watch(chatModelProvider);
+    final currentCredits = ref.watch(creditServiceProvider).value ?? 0;
 
     void scrollToBottom() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -40,6 +44,41 @@ class ChatPage extends HookConsumerWidget {
     Future<void> sendMessage() async {
       final text = textController.text.trim();
       final chatLoading = ref.read(chatServiceProvider);
+
+      // コストチェック
+      final isFree = selectedModel == ChatModel.deepSeek;
+      if (!isFree && currentCredits < 1) {
+        if (!context.mounted) return;
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            title: const Text('コインが足りません'),
+            content: const Text('このモデル（luca / koji）を利用するには1コイン必要です。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('キャンセル'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const PurchasePage()),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueAccent,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('コインを追加する'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
 
       if (text.isNotEmpty && !chatLoading) {
         ref.read(chatRepositoryProvider.notifier).addMessage(text, true);
