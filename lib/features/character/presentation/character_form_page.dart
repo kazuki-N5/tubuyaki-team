@@ -18,6 +18,7 @@ import 'package:tubuyaki/core/credit/credit_service.dart';
 import 'package:tubuyaki/features/auth/presentation/login_page.dart';
 import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class CharacterFormPage extends HookConsumerWidget {
   final Character? character;
