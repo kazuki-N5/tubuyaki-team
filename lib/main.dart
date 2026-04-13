@@ -84,6 +84,8 @@ class TubuyakiApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     // クレジットの監視をここで開始（バックグラウンド動作）
     ref.watch(creditServiceProvider);
+    // 通知設定の監視を開始（初期スケジュール設定）
+    ref.watch(notificationSettingsProvider);
 
     return MaterialApp(
       title: 'tubuyaki',

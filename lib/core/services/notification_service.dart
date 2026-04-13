@@ -7,13 +7,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final notificationServiceProvider = Provider((ref) => NotificationService());
 
 class NotificationService {
+  static final NotificationService _instance = NotificationService._internal();
+  factory NotificationService() => _instance;
+  NotificationService._internal();
+
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
 
   Future<void> init() async {
     tz.initializeTimeZones();
     // ここでは単純にJST（日本標準時）をデフォルトとして設定
     // 本来はデバイスのタイムゾーンを取得するのが望ましいが、簡易化のため
-    tz.setLocalLocation(tz.getLocation('Asia/Tokyo'));
+    try {
+      tz.setLocalLocation(tz.getLocation('Asia/Tokyo'));
+    } catch (e) {
+      // タイムゾーンの取得に失敗した場合は初期化のみ行う
+      debugPrint('Timezone initialization error: $e');
+    }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -58,8 +67,8 @@ class NotificationService {
   }
 
   Future<void> scheduleDailySummary(TimeOfDay time) async {
-    // 既存の予約を一旦キャンセル
-    await cancelAll();
+    // 既存の予約を一旦キャンセル（ふり返り通知のIDは0とする）
+    await _plugin.cancel(0);
 
     final now = tz.TZDateTime.now(tz.local);
     var scheduledDate = tz.TZDateTime(
@@ -83,7 +92,6 @@ class NotificationService {
       importance: Importance.high,
       priority: Priority.high,
       playSound: true,
-      // デフォルトの音を使用
     );
 
     const NotificationDetails platformDetails = NotificationDetails(
@@ -106,6 +114,8 @@ class NotificationService {
           UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
     );
+    
+    debugPrint('Notification scheduled at: $scheduledDate');
   }
 
   Future<void> cancelAll() async {
