@@ -326,7 +326,7 @@ class _ModelBottomSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'AIモデルを選択',
+            'モデルを選択',
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
@@ -334,7 +334,7 @@ class _ModelBottomSheet extends ConsumerWidget {
               letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           GestureDetector(
             onTap: () {
               Navigator.pop(context);
@@ -364,9 +364,9 @@ class _ModelBottomSheet extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 32),
           ...ChatModel.values.map((model) => _buildModelCard(context, ref, model)).toList(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 32),
         ],
       ),
     );
@@ -391,68 +391,76 @@ class _ModelBottomSheet extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: isSelected ? selectedBgColor : backgroundColor,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isSelected ? selectedBorderColor : Colors.transparent,
-              width: 1.5,
+              width: 2,
             ),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      model.nickname,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? Colors.white : Colors.black,
-                        fontFamily: 'Georgia',
-                      ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    model.nickname,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? Colors.white : Colors.black,
+                      fontFamily: 'Georgia', // セリフ体っぽく
                     ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          'assets/icons/piece.svg',
-                          width: 14,
-                          height: 14,
-                          colorFilter: ColorFilter.mode(
-                            const Color(0xFF7B5CFF),
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          model.cost == 0 ? '無料' : '${model.cost}ピース/回',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: const Color(0xFF7B5CFF),
-                          ),
-                        ),
-                        if (model == ChatModel.glm) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            'リリース記念割引中🥹',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: isDark ? Colors.white24 : Colors.black26,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
+                  ),
+                  if (isSelected)
+                    const Icon(Icons.check, color: Colors.white, size: 24),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                model.description,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? Colors.white70 : Colors.black87,
                 ),
               ),
-              if (isSelected)
-                const Icon(Icons.check, color: Color(0xFF7B5CFF), size: 24),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  SvgPicture.asset(
+                    'assets/icons/piece.svg',
+                    width: 16,
+                    height: 16,
+                    colorFilter: ColorFilter.mode(
+                      const Color(0xFF7B5CFF),
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    model.cost == 0 ? '無料' : '${model.cost}ピース/回',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF7B5CFF),
+                    ),
+                  ),
+                  if (model == ChatModel.glm) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      'リリース記念割引中🥹',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.white24 : Colors.black26,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
