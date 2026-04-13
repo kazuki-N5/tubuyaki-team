@@ -25,7 +25,6 @@ class ChatPage extends HookConsumerWidget {
     final isLoading = ref.watch(chatServiceProvider);
     final activeChar = ref.watch(characterRepositoryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isModelSelectorVisible = useState(false);
     final selectedModel = ref.watch(chatModelProvider);
     final currentCredits = ref.watch(creditServiceProvider).value ?? 0;
 
@@ -204,96 +203,11 @@ class ChatPage extends HookConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // AIモデル選択パネル (コンパクト & グラスモルフィズム)
-                    if (isModelSelectorVisible.value)
-                      Container(
-                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: isDark 
-                              ? const Color(0xFF1E1E1E).withOpacity(0.9) 
-                              : Colors.white.withOpacity(0.9),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 15,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          children: [
-                            _buildModelTile(
-                              context,
-                              ref,
-                              model: ChatModel.deepSeek,
-                              nickname: 'zeta',
-                              description: '日常の雑談に',
-                              costText: '無料',
-                              icon: Icons.bolt,
-                              iconColor: Colors.orangeAccent,
-                              isVisible: isModelSelectorVisible,
-                            ),
-                            _buildModelTile(
-                              context,
-                              ref,
-                              model: ChatModel.glm,
-                              nickname: 'koji',
-                              description: '圧倒的な没入感',
-                              costText: '1ピース/回',
-                              icon: Icons.auto_awesome,
-                              iconColor: Colors.blueAccent,
-                              isVisible: isModelSelectorVisible,
-                            ),
-                            _buildModelTile(
-                              context,
-                              ref,
-                              model: ChatModel.gemini,
-                              nickname: 'luca',
-                              description: '賢いストーリーテリング',
-                              costText: '1ピース/回',
-                              icon: Icons.lightbulb,
-                              iconColor: Colors.purpleAccent,
-                              isVisible: isModelSelectorVisible,
-                            ),
-                          ],
-                        ),
-                      ),
-                    
                     // メッセージ入力行
                     Container(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Row(
                         children: [
-                          // モデル選択トグル
-                          GestureDetector(
-                            onTap: () => isModelSelectorVisible.value = !isModelSelectorVisible.value,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isModelSelectorVisible.value 
-                                      ? Colors.blueAccent 
-                                      : (isDark ? Colors.white10 : Colors.black.withOpacity(0.1)),
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Icon(
-                                isModelSelectorVisible.value ? Icons.keyboard_arrow_down : Icons.auto_awesome,
-                                color: isModelSelectorVisible.value ? Colors.blueAccent : (isDark ? Colors.white70 : Colors.black54),
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
                               controller: textController,
@@ -346,100 +260,5 @@ class ChatPage extends HookConsumerWidget {
     );
   }
 
-  Widget _buildModelTile(
-    BuildContext context,
-    WidgetRef ref, {
-    required ChatModel model,
-    required String nickname,
-    required String description,
-    required String costText,
-    required IconData icon,
-    required Color iconColor,
-    required ValueNotifier<bool> isVisible,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final selectedModel = ref.watch(chatModelProvider);
-    final isSelected = selectedModel == model;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
-      child: InkWell(
-        onTap: () {
-          ref.read(chatModelProvider.notifier).setChatModel(model);
-          isVisible.value = false;
-        },
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark ? Colors.white.withOpacity(0.08) : Colors.blue.withOpacity(0.05))
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: iconColor, size: 16),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          nickname,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        if (costText != '無料')
-                          SvgPicture.asset(
-                            'assets/icons/piece.svg',
-                            width: 12,
-                            height: 12,
-                          ),
-                        const SizedBox(width: 4),
-                        Text(
-                          costText,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: isDark ? Colors.white38 : Colors.black38,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      description,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.white60 : Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (isSelected)
-                Icon(
-                  Icons.check_circle, 
-                  color: isDark ? Colors.white : Colors.black87, 
-                  size: 16
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
