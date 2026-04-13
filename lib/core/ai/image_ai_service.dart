@@ -10,14 +10,19 @@ class ImageAiService extends _$ImageAiService {
   @override
   void build() {}
 
+  static const _qualityTags =
+      'masterpiece, best quality, ultra-detailed, high-definition digital art, modern high-quality anime illustration, cutting-edge detailed anime style, clean line work, intricate textures (lace, ruffles, metallic ornaments), glossy hair, detailed eyes, soft natural lighting, dynamic composition, cinematic perspective, crisp sharp focus';
+
   /// 内部用: 画像分析（Gemini）用のプロンプトを構築
   String _buildAnalysisPrompt({
     required List<String> referenceFeatures,
     required String userPrompt,
     String? additionalInstructions,
   }) {
-    final featuresText = referenceFeatures.isEmpty ? '画像全体' : referenceFeatures.join(', ');
-    
+    final featuresText = referenceFeatures.isEmpty
+        ? '画像全体'
+        : referenceFeatures.join(', ');
+
     return """
 あなたはプロの画像生成プロンプトエンジニアです。
 提供された画像と、ユーザーの以下の指示を組み合わせて、最高品質の画像生成用プロンプトを作成してください。
@@ -35,15 +40,11 @@ $featuresText
 3. 画像から指定された要素を分析し、ユーザーの指示と矛盾しないように融合させてください。
 4. 自然な文章ではなく、キーワードの羅列（Stable DiffusionやMidjourneyのプロンプト形式）にしてください。
 5. 出力はプロンプトそのもののみ（余計な解説は不要）にしてください。
-6. プロンプトの先頭には、必ず以下の品質タグをそのままの順序で含めてください：
-masterpiece, best quality, ultra-detailed, high-definition digital art, modern high-quality anime illustration, cutting-edge detailed anime style, clean line work, intricate textures (lace, ruffles, metallic ornaments), glossy hair, detailed eyes, soft natural lighting, dynamic composition, cinematic perspective, crisp sharp focus.
 """;
   }
 
   /// 内部用: 画像生成（Grok）用の最終プロンプトを結合
-  String _buildFinalGenerationPrompt({
-    required String result,
-  }) {
+  String _buildFinalGenerationPrompt({required String result}) {
     // すでにGemini側で完成されたプロンプトが返ってくる前提なので、そのまま返す
     return result;
   }
@@ -78,7 +79,11 @@ masterpiece, best quality, ultra-detailed, high-definition digital art, modern h
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        return data['text'] as String?;
+        final aiResult = data['text'] as String?;
+        if (aiResult != null) {
+          return '$_qualityTags, $aiResult';
+        }
+        return aiResult;
       } else {
         print('Image Analysis Error: ${response.body}');
         return null;
