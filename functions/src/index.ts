@@ -233,11 +233,13 @@ export const chat = onRequest({
     // コスト判定: deepseekは無料、それ以外(gemini, glm)は1クレジット
     const cost = (engine === "gemini" || engine === "glm") ? 1 : 0;
 
-    // 認証とクレジットの減算
-    const authResult = await verifyAndDeductCredits(req, cost);
-    if ('error' in authResult) {
-        res.status(authResult.status).send(authResult.error);
-        return;
+    // 認証とクレジットの減算 (無料チャットの場合はスキップ)
+    if (cost > 0) {
+        const authResult = await verifyAndDeductCredits(req, cost);
+        if ('error' in authResult) {
+            res.status(authResult.status).send(authResult.error);
+            return;
+        }
     }
 
     try {
