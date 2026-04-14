@@ -42,7 +42,7 @@ void main() async {
 
   // エミュレーターの設定 (デバッグモード時のみ)
   if (kDebugMode) {
-    const localhost = '192.168.11.10'; // PCのIPアドレスに合わせて調整
+    const localhost = '10.186.78.67'; // PCのIPアドレスに合わせて調整
     try {
       await FirebaseAuth.instance.useAuthEmulator(localhost, 9099);
       FirebaseFirestore.instance.useFirestoreEmulator(localhost, 8080);
