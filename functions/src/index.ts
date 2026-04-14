@@ -307,10 +307,10 @@ export const chat = onRequest({
             let key = "";
             let baseUrl = "";
 
-            if (engine === "deepseek") {
+            if (engine.toLowerCase() === "deepseek") {
                 key = DEEPSEEK_API_KEY.value();
                 baseUrl = "https://api.deepseek.com";
-            } else if (engine === "glm") {
+            } else if (engine.toLowerCase() === "glm") {
                 key = GLM_API_KEY.value();
                 baseUrl = "https://open.bigmodel.cn/api/paas/v4";
             } else {
@@ -452,12 +452,16 @@ export const generateSummary = onRequest({
             let key = "";
             let baseUrl = "";
 
-            if (engine === "deepseek") {
+            if (engine.toLowerCase() === "deepseek") {
                 key = DEEPSEEK_API_KEY.value();
                 baseUrl = "https://api.deepseek.com";
-            } else if (engine === "glm") {
+            } else if (engine.toLowerCase() === "glm") {
                 key = GLM_API_KEY.value();
                 baseUrl = "https://open.bigmodel.cn/api/paas/v4";
+            } else {
+                // Fallback to DeepSeek
+                key = DEEPSEEK_API_KEY.value();
+                baseUrl = "https://api.deepseek.com";
             }
 
             const openai = new OpenAI({

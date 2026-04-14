@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:intl/intl.dart';
 import 'ai_service.dart';
-import '../providers/settings_provider.dart';
 import '../../features/mutter/data/mutter_repository.dart';
 import '../../features/summary/data/summary_repository.dart';
 import '../../features/summary/domain/daily_summary.dart';

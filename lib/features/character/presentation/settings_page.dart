@@ -12,6 +12,7 @@ import 'package:tubuyaki/core/presentation/widgets/tubuyaki_dialog.dart';
 import 'package:tubuyaki/core/credit/credit_service.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:tubuyaki/features/premium/presentation/purchase_page.dart';
+import 'package:tubuyaki/features/premium/presentation/premium_plan_sheet.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:ui';
@@ -261,7 +262,14 @@ class SettingsPage extends HookConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => const PremiumPlanSheet(),
+                        );
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark ? Colors.white : Colors.black,
                         foregroundColor: isDark ? Colors.black : Colors.white,
@@ -764,6 +772,7 @@ class SettingsPage extends HookConsumerWidget {
               height: 200,
               child: CupertinoDatePicker(
                 mode: CupertinoDatePickerMode.time,
+                use24hFormat: true,
                 initialDateTime: DateTime(
                   2024,
                   1,
