@@ -71,7 +71,7 @@ class AIConfig {
 AIConfig aiConfig(AiConfigRef ref) {
   final selectedModel = ref.watch(chatModelProvider);
   // 実機(Galaxy)から接続するためにPCのIPアドレスを指定
-  const cloudFunctionsBaseUrl = 'http://10.186.78.67:5002/tubuyaki-nikki/asia-northeast1';
+  const cloudFunctionsBaseUrl = 'http://localhost:5002/tubuyaki-nikki/asia-northeast1';
   // iOSシミュレータやWeb、実機の場合は localhost や IPアドレスに変更が必要
 
   switch (selectedModel) {
@@ -105,7 +105,7 @@ AIConfig deepSeekConfig(DeepSeekConfigRef ref) {
     apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
     modelName: 'deepseek-chat',
     baseUrl: 'https://api.deepseek.com',
-    cloudFunctionsBaseUrl: 'http://10.186.78.67:5002/tubuyaki-nikki/asia-northeast1',
+    cloudFunctionsBaseUrl: 'http://localhost:5002/tubuyaki-nikki/asia-northeast1',
   );
 }
 

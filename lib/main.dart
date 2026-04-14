@@ -42,7 +42,7 @@ void main() async {
 
   // エミュレーターの設定 (デバッグモード時のみ)
   if (kDebugMode) {
-    const localhost = '10.186.78.67'; // PCのIPアドレスに合わせて調整
+    const localhost = '127.0.0.1'; // adb reverse tcp:XXXX tcp:XXXX を使用するため 127.0.0.1 で固定可能
     try {
       await FirebaseAuth.instance.useAuthEmulator(localhost, 9099);
       FirebaseFirestore.instance.useFirestoreEmulator(localhost, 8080);

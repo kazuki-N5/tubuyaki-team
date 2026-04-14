@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 class PremiumPlanSheet extends HookConsumerWidget {
   const PremiumPlanSheet({super.key});
