@@ -22,6 +22,13 @@ class SettingsPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    useEffect(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        FocusManager.instance.primaryFocus?.unfocus();
+      });
+      return null;
+    }, const []);
+
     final pageController = usePageController(viewportFraction: 0.8);
     final currentPage = useState(0);
 

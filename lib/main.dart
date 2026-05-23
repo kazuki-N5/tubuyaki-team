@@ -165,6 +165,7 @@ class MainLayoutScreen extends HookConsumerWidget {
                   controller: pageController,
                   onPageChanged: (index) {
                     currentIndex.value = index;
+                    FocusScope.of(context).unfocus();
                   },
                   children: const [
                     RecordingPage(),

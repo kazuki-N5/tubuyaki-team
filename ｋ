@@ -1,0 +1,198 @@
+Swap two git worktrees including staging files and untracked files
+swap.sh
+#!/bin/bash
+#
+# swap_worktrees.sh
+#
+# Swaps the branches and working states (including staged and untracked files)
+# between two git worktree directories.
+#
+# Usage: ./swap_worktrees.sh <destination_worktree_dir> <source_branch_name>
+#
+
+# Exit immediately if a command exits with a non-zero status.
+set -e
+
+# --- 0. Configuration and Argument Validation ---
+
+# Check if correct number of arguments are provided
+if [ "$#" -ne 2 ]; then
+    echo "Usage: $0 <destination_worktree_dir> <source_branch_name>" >&2
+    exit 1
+fi
+
+DEST_DIR=$1
+SRC_BRANCH=$2
+
+# Validate destination directory
+if [ ! -d "$DEST_DIR" ]; then
+    echo "Error: Destination directory '$DEST_DIR' does not exist." >&2
+    exit 1
+fi
+
+# Ensure it's a valid git repository/worktree
+if ! git -C "$DEST_DIR" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+    echo "Error: '$DEST_DIR' is not a valid git worktree." >&2
+    exit 1
+fi
+
+# Get the absolute path to the main repository root from the destination directory
+MAIN_REPO_DIR=$(git -C "$DEST_DIR" rev-parse --git-dir)
+MAIN_REPO_DIR="${MAIN_REPO_DIR%/.*}" # Handle both .git file (worktree) and .git dir (main)
+MAIN_REPO_DIR=$(cd "$MAIN_REPO_DIR/.." && pwd)
+
+echo "Operating in repository: $MAIN_REPO_DIR"
+echo "---"
+
+# --- 1. Get Destination Branch Name ---
+echo "Step 1: Fetching branch for destination directory '$DEST_DIR'..."
+DEST_BRANCH=$(git -C "$DEST_DIR" symbolic-ref --short HEAD)
+if [ -z "$DEST_BRANCH" ]; then
+    echo "Error: Could not determine branch for '$DEST_DIR'." >&2
+    exit 1
+fi
+echo "Found destination branch: '$DEST_BRANCH'"
+echo "---"
+
+# --- 2. Get Source Directory Path ---
+echo "Step 2: Fetching directory for source branch '$SRC_BRANCH'..."
+SRC_DIR_RAW=$(git -C "$MAIN_REPO_DIR" worktree list | grep "\[$SRC_BRANCH\]")
+
+if [ -z "$SRC_DIR_RAW" ]; then
+    echo "Error: Could not find worktree for branch '$SRC_BRANCH'." >&2
+    exit 1
+fi
+
+# Extract the path (first field)
+SRC_DIR=$(echo "$SRC_DIR_RAW" | awk '{print $1}')
+
+if [ ! -d "$SRC_DIR" ]; then
+    echo "Error: Source directory '$SRC_DIR' (for branch '$SRC_BRANCH') does not seem to exist." >&2
+    exit 1
+fi
+echo "Found source directory: '$SRC_DIR'"
+echo "---"
+
+# Safety check: ensure we are not swapping a directory with itself
+if [ "$(cd "$DEST_DIR" && pwd)" == "$(cd "$SRC_DIR" && pwd)" ]; then
+    echo "Error: Source and destination directories are the same. Nothing to swap." >&2
+    exit 1
+fi
+
+# --- 3. Stash Both Worktrees (FIXED: Robust stash detection via output string) ---
+echo "Step 3: Stashing changes in both worktrees (including untracked files)..."
+
+# Stash Destination
+echo "Stashing '$DEST_DIR' (Branch: $DEST_BRANCH)..."
+# Capture stdout (and stderr just in case) to check the output message
+# 'git stash push' returns 0 even if no stash is created.
+DEST_STASH_OUTPUT=$(git -C "$DEST_DIR" stash push -u -m "swap-stash-$DEST_BRANCH" 2>&1)
+
+if [[ "$DEST_STASH_OUTPUT" == "No local changes to save" ]]; then
+    echo "No changes to stash in '$DEST_DIR'."
+    DEST_STASH_SHA="NONE" # Use "NONE" as a flag to skip applying
+else
+    # A stash was created. Get its SHA.
+    DEST_STASH_SHA=$(git -C "$DEST_DIR" rev-parse stash@{0})
+    echo "Stashed changes from '$DEST_DIR' as $DEST_STASH_SHA."
+fi
+
+# Stash Source
+echo "Stashing '$SRC_DIR' (Branch: $SRC_BRANCH)..."
+SRC_STASH_OUTPUT=$(git -C "$SRC_DIR" stash push -u -m "swap-stash-$SRC_BRANCH" 2>&1)
+
+if [[ "$SRC_STASH_OUTPUT" == "No local changes to save" ]]; then
+    echo "No changes to stash in '$SRC_DIR'."
+    SRC_STASH_SHA="NONE"
+else
+    # A stash was created. Get its SHA.
+    # This correctly gets the SHA of the *newest* stash (the one we just made)
+    SRC_STASH_SHA=$(git -C "$SRC_DIR" rev-parse stash@{0})
+    echo "Stashed changes from '$SRC_DIR' as $SRC_STASH_SHA."
+fi
+echo "---"
+
+# --- 4. Swap Branches (Using detached HEAD) ---
+echo "Step 4: Swapping branches between worktrees..."
+
+echo "Detaching HEAD in '$DEST_DIR' (freeing $DEST_BRANCH)..."
+if ! git -C "$DEST_DIR" switch --detach; then
+    echo "Error: Failed to detach HEAD in '$DEST_DIR'. Aborting." >&2
+    exit 1
+fi
+
+echo "Detaching HEAD in '$SRC_DIR' (freeing $SRC_BRANCH)..."
+if ! git -C "$SRC_DIR" switch --detach; then
+    echo "Error: Failed to detach HEAD in '$SRC_DIR'. Aborting." >&2
+    echo "Attempting to restore '$DEST_DIR' to '$DEST_BRANCH'..."
+    git -C "$DEST_DIR" switch "$DEST_BRANCH"
+    exit 1
+fi
+
+echo "Both worktrees detached. Proceeding with swap."
+
+# Now that both branches are "free", we can switch.
+echo "Switching '$DEST_DIR' -> to '$SRC_BRANCH'..."
+if ! git -C "$DEST_DIR" switch "$SRC_BRANCH"; then
+    echo "Error: Failed to switch '$DEST_DIR' to '$SRC_BRANCH'." >&2
+    echo "CRITICAL STATE: Both worktrees are detached. Please fix manually." >&2
+    echo "  Attempt: git -C '$DEST_DIR' switch '$SRC_BRANCH'" >&2
+    echo "  Attempt: git -C '$SRC_DIR' switch '$DEST_BRANCH'" >&2
+    exit 1
+fi
+
+# Switch Source Directory to Destination Branch
+echo "Switching '$SRC_DIR' -> to '$DEST_BRANCH'..."
+if ! git -C "$SRC_DIR" switch "$DEST_BRANCH"; then
+    echo "Error: Failed to switch '$SRC_DIR' to '$DEST_BRANCH'." >&2
+    echo "CRITICAL STATE: '$DEST_DIR' is on '$SRC_BRANCH', but '$SRC_DIR' is still detached." >&2
+    echo "Please manually run: git -C '$SRC_DIR' switch '$DEST_BRANCH'" >&2
+    exit 1
+fi
+
+echo "Branch swap successful."
+echo "  '$DEST_DIR' is now on branch '$SRC_BRANCH'."
+echo "  '$SRC_DIR' is now on branch '$DEST_BRANCH'."
+echo "---"
+
+
+# --- 5. Apply Stashes to Swapped Directories ---
+echo "Step 5: Applying stashes to their new locations..."
+
+# Apply Source Stash (SRC_STASH_SHA) to Destination Directory (DEST_DIR, which is now on SRC_BRANCH)
+# Logic: DEST_DIR (now SRC_BRANCH) gets SRC_STASH (from SRC_BRANCH)
+if [ "$SRC_STASH_SHA" != "NONE" ]; then
+    echo "Applying stash $SRC_STASH_SHA (from $SRC_BRANCH) to '$DEST_DIR'..."
+    if ! git -C "$DEST_DIR" stash apply "$SRC_STASH_SHA"; then
+        echo "Warning: Failed to apply stash $SRC_STASH_SHA to '$DEST_DIR'. Conflicts may exist." >&2
+        echo "The stash has been kept. Please resolve manually in '$DEST_DIR'."
+    else
+        echo "Successfully applied stash. Dropping stash $SRC_STASH_SHA..."
+        if ! git -C "$DEST_DIR" stash drop "$SRC_STASH_SHA"; then
+             echo "Warning: Failed to drop applied stash $SRC_STASH_SHA." >&2
+        fi
+    fi
+else
+    echo "No stash from '$SRC_BRANCH' to apply to '$DEST_DIR'."
+fi
+
+# Apply Destination Stash (DEST_STASH_SHA) to Source Directory (SRC_DIR, which is now on DEST_BRANCH)
+# Logic: SRC_DIR (now DEST_BRANCH) gets DEST_STASH (from DEST_BRANCH)
+if [ "$DEST_STASH_SHA" != "NONE" ]; then
+    echo "Applying stash $DEST_STASH_SHA (from $DEST_BRANCH) to '$SRC_DIR'..."
+    if ! git -C "$SRC_DIR" stash apply "$DEST_STASH_SHA"; then
+        echo "Warning: Failed to apply stash $DEST_STASH_SHA to '$SRC_DIR'. Conflicts may exist." >&2
+        echo "The stash has been kept. Please resolve manually in '$SRC_DIR'."
+    else
+        echo "Successfully applied stash. Dropping stash $DEST_STASH_SHA..."
+        if ! git -C "$SRC_DIR" stash drop "$DEST_STASH_SHA"; then
+            echo "Warning: Failed to drop applied stash $DEST_STASH_SHA." >&2
+        fi
+    fi
+else
+    echo "No stash from '$DEST_BRANCH' to apply to '$SRC_DIR'."
+fi
+
+echo "---"
+echo "Worktree swap complete."
+このようなものを見つけたのですがこれはなんですか
