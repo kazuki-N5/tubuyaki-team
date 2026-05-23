@@ -22,13 +22,6 @@ class SettingsPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    useEffect(() {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        FocusManager.instance.primaryFocus?.unfocus();
-      });
-      return null;
-    }, const []);
-
     final pageController = usePageController(viewportFraction: 0.8);
     final currentPage = useState(0);
 
@@ -72,7 +65,9 @@ class SettingsPage extends HookConsumerWidget {
                                     CupertinoPageRoute(
                                       builder: (context) => const LoginPage(),
                                     ),
-                                  );
+                                  ).then((_) {
+                                    FocusManager.instance.primaryFocus?.unfocus();
+                                  });
                                 },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -168,7 +163,9 @@ class SettingsPage extends HookConsumerWidget {
                                                 Navigator.push(
                                                   context,
                                                   MaterialPageRoute(builder: (context) => const PurchasePage()),
-                                                );
+                                                ).then((_) {
+                                                  FocusManager.instance.primaryFocus?.unfocus();
+                                                });
                                               },
                                               child: Container(
                                                 padding: const EdgeInsets.symmetric(
@@ -275,7 +272,9 @@ class SettingsPage extends HookConsumerWidget {
                           isScrollControlled: true,
                           backgroundColor: Colors.transparent,
                           builder: (context) => const PremiumPlanSheet(),
-                        );
+                        ).then((_) {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                        });
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark ? Colors.white : Colors.black,
@@ -538,7 +537,9 @@ class SettingsPage extends HookConsumerWidget {
                     MaterialPageRoute(
                       builder: (context) => const CharacterFormPage(),
                     ),
-                  );
+                  ).then((_) {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                  });
                 },
               ),
             ),
@@ -813,7 +814,9 @@ class SettingsPage extends HookConsumerWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => _FeedbackSheet(isDark: isDark),
-    );
+    ).then((_) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    });
   }
 }
 
