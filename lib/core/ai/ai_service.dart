@@ -77,21 +77,21 @@ AIConfig aiConfig(AiConfigRef ref) {
   switch (selectedModel) {
     case ChatModel.deepSeek:
       return AIConfig(
-        apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
+        apiKey: '',
         modelName: 'deepseek-chat',
         baseUrl: 'https://api.deepseek.com',
         cloudFunctionsBaseUrl: cloudFunctionsBaseUrl,
       );
     case ChatModel.gemini:
       return AIConfig(
-        apiKey: 'AIzaSyDUMMY_GEMINI_API_KEY',
+        apiKey: '',
         modelName: 'gemini-2.5-flash',
         baseUrl: '', // Gemini uses google_generative_ai
         cloudFunctionsBaseUrl: cloudFunctionsBaseUrl,
       );
     case ChatModel.glm:
       return AIConfig(
-        apiKey: 'DUMMY_GLM_API_KEY.DUMMY',
+        apiKey: '',
         modelName: 'glm-4.7',
         baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
         cloudFunctionsBaseUrl: cloudFunctionsBaseUrl,
@@ -102,7 +102,7 @@ AIConfig aiConfig(AiConfigRef ref) {
 @riverpod
 AIConfig deepSeekConfig(DeepSeekConfigRef ref) {
   return AIConfig(
-    apiKey: 'sk-DUMMY_DEEPSEEK_API_KEY',
+    apiKey: '',
     modelName: 'deepseek-chat',
     baseUrl: 'https://api.deepseek.com',
     cloudFunctionsBaseUrl: 'http://localhost:5002/tubuyaki-nikki/asia-northeast1',
